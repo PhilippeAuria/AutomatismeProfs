@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <!-- Sécurité : seul le script de cette page s'exécute (empreinte SHA-256), aucune connexion réseau. Détails : SECURITY.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mIN4jrGjTHu+eOwEULkdTfIFoxd4GjYnUti2Dz12Ljc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gonPsm/1VLnS4uFUSOsjFodoSS75qJMcxPNoDHS0Q5E='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1960,6 +1960,33 @@ function s27svgRosace(n, numeros){
   </svg>`;
 }
 
+// Produit de deux conjugués avec une racine, ex. (5 + 2√3)(5 − 2√3) : application de a² − b².
+// Utilisé par son propre sous-thème, par « Factoriser a² − b² » et par « Identité remarquable ».
+function s27conjugues(){
+    const r=pick([2,3,5,6,7,10,11]);
+    const sq=q=>q===1?`√${r}`:`${q}√${r}`;
+    const sqCarre=q=>q===1?`${r}`:`${q*q} × ${r}`;
+    const kind=pick(['A','B','C']);
+    let text, res, expl;
+    if(kind==='A'){
+      const p=rnd(2,9), q=rnd(1,4), dir=Math.random()<0.5;
+      text=dir?`(${p} + ${sq(q)})(${p} − ${sq(q)})`:`(${p} − ${sq(q)})(${p} + ${sq(q)})`;
+      res=p*p-q*q*r;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${p} et b = ${sq(q)}. Donc le produit vaut ${p}² − (${sq(q)})² = ${p*p} − ${sqCarre(q)} = ${p*p} − ${q*q*r} = <strong>${nb(res)}</strong>.`;
+    } else if(kind==='B'){
+      const q=rnd(2,9), dir=Math.random()<0.5;
+      text=dir?`(√${r} + ${q})(√${r} − ${q})`:`(√${r} − ${q})(√${r} + ${q})`;
+      res=r-q*q;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = √${r} et b = ${q}. Donc le produit vaut (√${r})² − ${q}² = ${r} − ${q*q} = <strong>${nb(res)}</strong>.`;
+    } else {
+      const q=rnd(1,3), p=rnd(2,9);
+      text=`(${sq(q)} + ${p})(${sq(q)} − ${p})`;
+      res=q*q*r-p*p;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${sq(q)} et b = ${p}. Donc le produit vaut (${sq(q)})² − ${p}² = ${sqCarre(q)} − ${p*p} = ${q*q*r} − ${p*p} = <strong>${nb(res)}</strong>.`;
+    }
+    return {type:'input', text:`Calculez ${text}.`, answer:nb(res), explication:expl};
+}
+
 const GEN_SUJETS_2027=[
   // ── FRACTIONS : résultat irréductible ──────────────
   { theme:"Fractions", generate:()=>{
@@ -2103,30 +2130,7 @@ const GEN_SUJETS_2027=[
   }},
 
   // ── ALGÈBRE & ÉQUATIONS ────────────────────────────
-  { theme:"Algèbre & équations", generate:()=>{
-    const r=pick([2,3,5,6,7,10,11]);
-    const sq=q=>q===1?`√${r}`:`${q}√${r}`;
-    const sqCarre=q=>q===1?`${r}`:`${q*q} × ${r}`;
-    const kind=pick(['A','B','C']);
-    let text, res, expl;
-    if(kind==='A'){
-      const p=rnd(2,9), q=rnd(1,4), dir=Math.random()<0.5;
-      text=dir?`(${p} + ${sq(q)})(${p} − ${sq(q)})`:`(${p} − ${sq(q)})(${p} + ${sq(q)})`;
-      res=p*p-q*q*r;
-      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${p} et b = ${sq(q)}. Donc le produit vaut ${p}² − (${sq(q)})² = ${p*p} − ${sqCarre(q)} = ${p*p} − ${q*q*r} = <strong>${nb(res)}</strong>.`;
-    } else if(kind==='B'){
-      const q=rnd(2,9), dir=Math.random()<0.5;
-      text=dir?`(√${r} + ${q})(√${r} − ${q})`:`(√${r} − ${q})(√${r} + ${q})`;
-      res=r-q*q;
-      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = √${r} et b = ${q}. Donc le produit vaut (√${r})² − ${q}² = ${r} − ${q*q} = <strong>${nb(res)}</strong>.`;
-    } else {
-      const q=rnd(1,3), p=rnd(2,9);
-      text=`(${sq(q)} + ${p})(${sq(q)} − ${p})`;
-      res=q*q*r-p*p;
-      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${sq(q)} et b = ${p}. Donc le produit vaut (${sq(q)})² − ${p}² = ${sqCarre(q)} − ${p*p} = ${q*q*r} − ${p*p} = <strong>${nb(res)}</strong>.`;
-    }
-    return {type:'input', text:`Calculez ${text}.`, answer:nb(res), explication:expl};
-  }},
+  { theme:"Algèbre & équations", generate:s27conjugues },
 
   { theme:"Algèbre & équations", generate:()=>{
     const v=pick(['a','x','n','t','y']);
@@ -2143,6 +2147,7 @@ const GEN_SUJETS_2027=[
   }},
 
   { theme:"Algèbre & équations", generate:()=>{
+    if(Math.random()<0.35) return s27conjugues();
     const v=pick(['x','y','n','a','t']), k=rnd(1,5), b=rnd(2,12), inv=Math.random()<0.3;
     const kv=k===1?v:`${k}${v}`, k2=k===1?'':String(k*k);
     const expr=inv?`${b*b} − ${k2}${v}²`:`${k2}${v}² − ${b*b}`;
@@ -2417,6 +2422,7 @@ const GEN_3E = [
   }},
 
   { theme:"Algèbre & équations", generate:()=>{
+    if(Math.random()<0.35) return s27conjugues();
     const a=rnd(2,7); const b=rnd(2,9);
     const correct=`${a*a}x² − ${b*b}`;
     const choices=shuffle([correct, `${a*a}x² + ${b*b}`, `${a}x² − ${b}`, `${a*a}x − ${b*b}`]);
@@ -6035,9 +6041,9 @@ const SUBTHEME_LABELS = {
     ],
     'Algèbre & équations': [
       "Résoudre une équation simple", "Développer / réduire (QCM)", "Évaluer une expression pour x",
-      "Expression littérale (phrase vers expression)", "Identité remarquable", "Factorisation",
+      "Expression littérale (phrase vers expression)", "Identité remarquable (développer ou calculer)", "Factorisation",
       "Développer et réduire (avec x²)", "Résoudre une équation (QCM à distracteurs)", "Image par une fonction affine (QCM)",
-      "Produit de conjugués avec une racine", "Développer avec un signe moins, puis réduire", "Factoriser a² − b²", "Équation avec x des deux côtés",
+      "Produit de conjugués avec une racine", "Développer avec un signe moins, puis réduire", "Factoriser a² − b² ou calculer (a + b)(a − b)", "Équation avec x des deux côtés",
     ],
     'Géométrie plane': [
       "Somme des angles d'un triangle", "Angles supplémentaires", "Périmètre ou aire d'un disque",
