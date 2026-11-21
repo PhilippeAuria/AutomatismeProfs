@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <!-- Sécurité : seul le script de cette page s'exécute (empreinte SHA-256), aucune connexion réseau. Détails : SECURITY.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1QFmGDv7mfG1IaroFSARTutuBhTHYuu2noAno/sX3r4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mIN4jrGjTHu+eOwEULkdTfIFoxd4GjYnUti2Dz12Ljc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1879,6 +1879,356 @@ const GEN_PYTHAGORE=[
 // ═══════════════════════════════════════════════════════════
 // GÉNÉRATEURS - 3ᵉ (repris intégralement d'AutoDNB + enrichis DNB 2026)
 // ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// SUJETS DE RÉFÉRENCE 2027 : nouveaux automatismes de 3e
+// Bloc commun à la console profs et à l'appli élèves 3e (mêmes générateurs, mêmes questions).
+// Il n'utilise que rnd, pick, shuffle, nb et frac, définis dans les deux applis.
+// Une question peut porter une fonction accept(réponse) quand plusieurs réponses sont correctes.
+// ═══════════════════════════════════════════════════════════
+const s27gcd=(a,b)=>{ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; };
+const s27lcm=(a,b)=>a/s27gcd(a,b)*b;
+const S27_SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const s27sup=n=>String(n).split('').map(c=>S27_SUP[c]||c).join('');
+// Nombre relatif écrit entre parenthèses quand il est négatif
+const s27p=x=>x<0?`(${nb(x)})`:nb(x);
+// Texte d'un monôme c·v et d'une expression a·v + b, avec les signes de la typographie française
+function s27lin(a,b,v){
+  let t='';
+  if(a!==0) t+=(a<0?'−':'')+(Math.abs(a)===1?v:`${Math.abs(a)}${v}`);
+  if(b!==0) t+=a===0?`${b<0?'−':''}${Math.abs(b)}`:` ${b<0?'−':'+'} ${Math.abs(b)}`;
+  return t||'0';
+}
+// Écritures acceptées (sans espace, signe moins du clavier) pour a·v + b : dans les deux ordres
+function s27linAcc(a,b,v){
+  const mono=(c,first)=>(c<0?'-':(first?'':'+'))+(Math.abs(c)===1?v:`${Math.abs(c)}${v}`);
+  const cst=(c,first)=>(c<0?'-':(first?'':'+'))+Math.abs(c);
+  if(a===0) return [String(b)];
+  if(b===0) return [mono(a,true)];
+  const out=[mono(a,true)+cst(b,false), cst(b,true)+mono(a,false)];
+  if(Math.abs(a)===1) out.push((a<0?'-':'')+'1'+v+cst(b,false), cst(b,true)+(a<0?'-':'+')+'1'+v);
+  return out;
+}
+// Lecture d'une réponse du type 6π, 2×3×π ou 18,8 : renvoie {k, pi} (k · π^pi) ou null
+function s27valPi(raw){
+  const t=String(raw).toLowerCase().replace(/\s/g,'').replace(/,/g,'.').replace(/π/g,'pi').replace(/[×x·]/g,'*');
+  let k=1, pi=0;
+  for(const p of t.split('*')){
+    let m;
+    if(/^\d+(\.\d+)?$/.test(p)) k*=parseFloat(p);
+    else if((m=p.match(/^(\d+(?:\.\d+)?)pi$/))){ k*=parseFloat(m[1]); pi++; }
+    else if(p==='pi') pi++;
+    else return null;
+  }
+  return {k,pi};
+}
+
+// Patron d'un cylindre : un rectangle et deux disques. Les étiquettes sont écrites à l'intérieur des
+// formes ou à l'écart des traits. lab : {longueur, hauteur, rayon}
+function s27svgPatron(lab){
+  const cS='var(--svg-stroke)', cB='var(--accent)';
+  const x0=70, x1=270, y0=90, y1=150, R=38;
+  const t=(x,y,anchor,size,fill,weight,s)=>`<text x="${x}" y="${y+Math.round(size*0.35)}" text-anchor="${anchor}" font-size="${size}" fill="${fill}" font-weight="${weight}" font-family="sans-serif">${s}</text>`;
+  return `<svg width="100%" viewBox="0 0 340 240" style="max-width:340px">
+    <rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="${cS}" stroke-width="2"/>
+    <circle cx="112" cy="${y0-R}" r="${R}" fill="none" stroke="${cS}" stroke-width="2"/>
+    <circle cx="228" cy="${y1+R}" r="${R}" fill="none" stroke="${cS}" stroke-width="2"/>
+    ${t(112,y0-R,'middle',14,cB,600,lab.rayon)}
+    ${t((x0+x1)/2,y0+19,'middle',16,cB,600,`longueur : ${lab.longueur}`)}
+    ${t((x0+x1)/2,y0+43,'middle',16,cB,600,`hauteur : ${lab.hauteur}`)}
+  </svg>`;
+}
+
+// Rosace : n motifs identiques régulièrement répartis autour de O, numérotés dans le sens inverse des
+// aiguilles d'une montre à partir du motif du haut (le motif 1 est colorié). numeros=false : sans numéros.
+function s27svgRosace(n, numeros){
+  const cS='var(--svg-stroke)', cB='var(--accent)';
+  const cx=170, cy=120, r0=44, r1=88, rl=106, step=2*Math.PI/n;
+  const f=v=>v.toFixed(1);
+  let corps='';
+  for(let k=0;k<n;k++){
+    const phi=-Math.PI/2-k*step, c=Math.cos(phi), s=Math.sin(phi);
+    const hb=Math.min(18,0.7*Math.PI*r0/n);
+    const mx=cx+r0*c, my=cy+r0*s, tx=-s, ty=c;
+    const pts=`${f(mx-hb*tx)},${f(my-hb*ty)} ${f(mx+hb*tx)},${f(my+hb*ty)} ${f(cx+r1*c)},${f(cy+r1*s)}`;
+    corps+=`<polygon points="${pts}" fill="${k===0?cB:'none'}" fill-opacity="${k===0?0.35:1}" stroke="${cS}" stroke-width="2" stroke-linejoin="round"/>`;
+    if(numeros) corps+=`<text x="${f(cx+rl*c)}" y="${f(cy+rl*s+5)}" text-anchor="middle" font-size="15" fill="currentColor" font-weight="600" font-family="sans-serif">${k+1}</text>`;
+  }
+  return `<svg width="100%" viewBox="0 0 340 240" style="max-width:340px">
+    ${corps}
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="var(--svg-point)"/>
+    <text x="${cx+9}" y="${cy+17}" font-size="15" fill="currentColor" font-weight="600" font-family="sans-serif">O</text>
+  </svg>`;
+}
+
+const GEN_SUJETS_2027=[
+  // ── FRACTIONS : résultat irréductible ──────────────
+  { theme:"Fractions", generate:()=>{
+    const dens=[2,3,4,5,6,8,10,12];
+    let n1,d1,n2,d2,op;
+    for(;;){
+      d1=pick(dens); d2=pick(dens);
+      if(d1===d2) continue;
+      n1=rnd(1,d1-1); n2=rnd(1,d2-1);
+      if(s27gcd(n1,d1)!==1||s27gcd(n2,d2)!==1) continue;
+      op=pick(['+','−','×']);
+      if(op==='−'){
+        if(n1*d2<n2*d1){ [n1,n2]=[n2,n1]; [d1,d2]=[d2,d1]; }
+        if(n1*d2===n2*d1) continue;
+      }
+      break;
+    }
+    const lettre=pick(['A','B','C','D']);
+    let N,D,expl;
+    if(op==='×'){
+      N=n1*n2; D=d1*d2;
+      expl=`On multiplie les numérateurs entre eux et les dénominateurs entre eux : ${frac(n1,d1)} × ${frac(n2,d2)} = ${frac(`${n1} × ${n2}`,`${d1} × ${d2}`)} = ${frac(N,D)}.`;
+    } else {
+      const l=s27lcm(d1,d2), m1=l/d1, m2=l/d2;
+      N=op==='+'?n1*m1+n2*m2:n1*m1-n2*m2; D=l;
+      expl=`On met les deux fractions au même dénominateur, ${l} : ${frac(n1,d1)} = ${frac(n1*m1,l)} et ${frac(n2,d2)} = ${frac(n2*m2,l)}. Donc ${frac(n1*m1,l)} ${op} ${frac(n2*m2,l)} = ${frac(N,D)}.`;
+    }
+    const g=s27gcd(N,D), rn=N/g, rd=D/g;
+    const fin=rd===1?`${rn}`:frac(rn,rd);
+    expl+=g>1
+      ? ` On simplifie par ${g}, le plus grand diviseur commun de ${N} et ${D} : ${frac(N,D)} = ${rd===1?rn:frac(rn,rd)}. Le résultat irréductible est <strong>${fin}</strong>.`
+      : ` Le numérateur et le dénominateur n'ont pas d'autre diviseur commun que 1 : la fraction est irréductible, c'est <strong>${fin}</strong>.`;
+    return {type:'input', text:`Calculez ${lettre} = ${frac(n1,d1)} ${op} ${frac(n2,d2)}. Donnez le résultat sous forme de fraction irréductible.`,
+      answer:rd===1?`${rn}`:`${rn}/${rd}`, explication:expl};
+  }},
+
+  // ── NOMBRES & CALCULS : puissances de 10 ───────────
+  { theme:"Nombres & calculs", generate:()=>{
+    const lettre=pick(['A','B','C','D']);
+    for(;;){
+      const p1=pick([2,3]), c1=pick([1.2,1.5,2.4,2.5,3.1,3.6,4.2,5.4,6.3,7.5,8.2]);
+      const c2=rnd(2,9);
+      const p3=pick([-1,-2]), c3=pick([1.5,2.1,2.4,3.6,4.5,5.2,6.4]);
+      const s2=pick([1,-1]), s3=pick([1,-1]);
+      const v1=Math.round(c1*Math.pow(10,p1)*1000)/1000, v2=c2*10, v3=Math.round(c3*Math.pow(10,p3)*1000)/1000;
+      const total=Math.round((v1+s2*v2+s3*v3)*1000)/1000;
+      if(total<=0) continue;
+      const t1=`${nb(c1)} × 10${s27sup(p1)}`, t2=`${c2} × 10`, t3=`${nb(c3)} × 10${s27sup(p3)}`;
+      const o2=s2<0?'−':'+', o3=s3<0?'−':'+';
+      return {type:'input', text:`Calculez ${lettre} = ${t1} ${o2} ${t2} ${o3} ${t3}.`, answer:nb(total),
+        explication:`Multiplier par 10${s27sup(p1)} décale la virgule de ${p1} rangs vers la droite, et multiplier par 10${s27sup(p3)} la décale de ${-p3} rang${-p3>1?'s':''} vers la gauche. Donc ${t1} = ${nb(v1)}, ${t2} = ${v2} et ${t3} = ${nb(v3)}. Ainsi ${lettre} = ${nb(v1)} ${o2} ${v2} ${o3} ${nb(v3)} = <strong>${nb(total)}</strong>.`};
+    }
+  }},
+
+  { theme:"Nombres & calculs", generate:()=>{
+    const lettre=pick(['A','B','C','D']);
+    const variante=pick(['base','quotient','trois']);
+    let expr, e, expl;
+    if(variante==='trois'){
+      let a,b,c;
+      do { a=rnd(2,6); b=pick([-1,1])*rnd(1,5); c=rnd(2,6); e=a+b-c; } while(e===0);
+      expr=`10${s27sup(a)} × 10${s27sup(b)} ÷ 10${s27sup(c)}`;
+      expl=`On additionne les exposants dans le produit : ${a} + ${s27p(b)} = ${a+b}, donc 10${s27sup(a)} × 10${s27sup(b)} = 10${s27sup(a+b)}. On soustrait ensuite l'exposant du diviseur : ${a+b} − ${c} = ${e}. Ainsi ${lettre} = <strong>10${s27sup(e)}</strong>.`;
+    } else {
+      const L=pick([2,3]), a=pick([2,3]), base=Math.pow(10,L);
+      let c;
+      const q=variante==='quotient';
+      do { c=pick([-1,1])*rnd(1,5); e=q?L*a-c:L*a+c; } while(e===0);
+      expr=`${base}${s27sup(a)} ${q?'÷':'×'} 10${s27sup(c)}`;
+      expl=`Comme ${base} = 10${s27sup(L)}, on a ${base}${s27sup(a)} = (10${s27sup(L)})${s27sup(a)} = 10${s27sup(L*a)} : on multiplie les exposants, ${L} × ${a} = ${L*a}. `
+        +(q?`Ensuite, pour diviser des puissances de 10, on soustrait les exposants : ${L*a} − ${s27p(c)} = ${e}.`
+           :`Ensuite, pour multiplier des puissances de 10, on additionne les exposants : ${L*a} + ${s27p(c)} = ${e}.`)
+        +` Ainsi ${lettre} = <strong>10${s27sup(e)}</strong>.`;
+    }
+    return {type:'input', text:`Écrivez sous la forme d'une puissance de 10 : ${lettre} = ${expr}.`, answer:`10${s27sup(e)}`,
+      acceptedAnswers:[`10${s27sup(e)}`,`10^${e}`,`10^(${e})`].concat(e===1?['10']:[]), explication:expl};
+  }},
+
+  // ── NOMBRES & CALCULS : ranger des nombres d'écritures différentes ──
+  { theme:"Nombres & calculs", generate:()=>{
+    const pool=[];
+    [0.5,0.75,0.8,1.05,1.2,1.25,1.3,1.4,1.5,1.75,1.8,2.1,2.25].forEach(d=>pool.push({t:nb(d),v:d,k:'d'}));
+    [[1,2],[3,4],[7,4],[6,5],[9,5],[3,2],[5,4],[7,5],[11,10],[13,10],[9,4],[8,5],[17,10],[21,20],[23,20],[101,100],[103,100],[5,2],[9,10],[4,5]]
+      .forEach(([n,d])=>pool.push({t:frac(n,d),v:n/d,k:'f'}));
+    [[1,1,2],[1,1,4],[1,3,4],[1,1,5],[1,3,100],[1,7,100],[1,1,10],[2,1,2],[1,1,20],[2,1,4]]
+      .forEach(([w,n,d])=>pool.push({t:`${w} + ${frac(n,d)}`,v:w+n/d,k:'s'}));
+    let items;
+    for(;;){
+      items=shuffle(pool).slice(0,4);
+      if(new Set(items.map(x=>x.k)).size<2) continue;
+      const vs=items.map(x=>x.v).sort((a,b)=>a-b);
+      if(vs.some((v,i)=>i>0&&vs[i]-vs[i-1]<0.02)) continue;
+      break;
+    }
+    let asc=[...items].sort((a,b)=>a.v-b.v);
+    while(items.every((x,i)=>x===asc[i])) items=shuffle(items);
+    const ecrire=arr=>arr.map(x=>x.t).join(' &lt; ');
+    const swap=(arr,i)=>{ const c=[...arr]; [c[i],c[i+1]]=[c[i+1],c[i]]; return c; };
+    const bonne=ecrire(asc);
+    const faux=shuffle([ecrire(swap(asc,0)),ecrire(swap(asc,1)),ecrire(swap(asc,2)),ecrire([...asc].reverse())]).slice(0,3);
+    const choices=shuffle([bonne,...faux]);
+    return {type:'qcm', text:`Classez ces nombres dans l'ordre croissant : ${items.map(x=>x.t).join(' ; ')}.`, choices, correct:choices.indexOf(bonne),
+      explication:`On écrit chaque nombre en écriture décimale : ${items.map(x=>`${x.t} = ${nb(x.v)}`).join(' ; ')}. Dans l'ordre croissant, on obtient ${asc.map(x=>nb(x.v)).join(' &lt; ')}, c'est-à-dire <strong>${bonne}</strong>.`};
+  }},
+
+  // ── NOMBRES & CALCULS : critères de divisibilité, réponse ouverte ──
+  { theme:"Nombres & calculs", generate:()=>{
+    const L=rnd(3,5);
+    const crit=d=>d===2?"son dernier chiffre est pair":d===5?"son dernier chiffre est 0 ou 5":`la somme de ses chiffres est divisible par ${d}`;
+    if(Math.random()<0.55){
+      // Un seul diviseur (3 ou 9) et le dernier chiffre imposé
+      const div=pick([3,9]), last=rnd(1,9);
+      // Tous les chiffres sauf le dernier ; le chiffre des dizaines est choisi pour que la somme soit un multiple de div
+      const digits=[rnd(1,9)];
+      for(let i=1;i<L-1;i++) digits.push(rnd(0,9));
+      const base=digits.slice(0,L-2).reduce((s,c)=>s+c,0)+last;
+      digits[L-2]=pick([0,1,2,3,4,5,6,7,8,9].filter(p=>(base+p)%div===0));
+      const n=digits.join('')+last;
+      const somme=[...n].reduce((s,c)=>s+Number(c),0);
+      return {type:'input', text:`Donnez un nombre entier à ${L} chiffres, divisible par ${div} et se terminant par ${last}.`, answer:`par exemple ${n}`,
+        accept:raw=>{
+          const t=String(raw).replace(/\s/g,'');
+          if(!/^\d+$/.test(t)||t.length!==L||t[0]==='0'||Number(t[L-1])!==last) return false;
+          return [...t].reduce((s,c)=>s+Number(c),0)%div===0;
+        },
+        explication:`Un nombre est divisible par ${div} lorsque la somme de ses chiffres est divisible par ${div}. Il faut donc ${L} chiffres, le dernier étant ${last}, dont la somme est un multiple de ${div}. Par exemple, ${n} convient : ${[...n].join(' + ')} = ${somme} et ${somme} = ${div} × ${somme/div}. Plusieurs réponses sont possibles.`};
+    }
+    // Plusieurs diviseurs à la fois
+    const ds=pick([[2,3],[2,9],[3,5],[5,9],[2,3,5]]);
+    const ppcm=ds.reduce((a,b)=>s27lcm(a,b),1);
+    const lo=Math.ceil(Math.pow(10,L-1)/ppcm), hi=Math.floor((Math.pow(10,L)-1)/ppcm);
+    const n=rnd(lo,hi)*ppcm;
+    const liste=ds.length===2?`par ${ds[0]} et par ${ds[1]}`:`par ${ds[0]}, par ${ds[1]} et par ${ds[2]}`;
+    return {type:'input', text:`Donnez un nombre entier à ${L} chiffres, divisible ${liste}.`, answer:`par exemple ${n}`,
+      accept:raw=>{
+        const t=String(raw).replace(/\s/g,'');
+        if(!/^\d+$/.test(t)||t.length!==L||t[0]==='0') return false;
+        return ds.every(d=>Number(t)%d===0);
+      },
+      explication:`Il faut que le nombre vérifie tous les critères à la fois. Il est divisible par ${ds[0]} si ${crit(ds[0])}, par ${ds[1]} si ${crit(ds[1])}${ds.length===3?`, et par ${ds[2]} si ${crit(ds[2])}`:''}. Par exemple, ${n} convient. Plusieurs réponses sont possibles.`};
+  }},
+
+  // ── ALGÈBRE & ÉQUATIONS ────────────────────────────
+  { theme:"Algèbre & équations", generate:()=>{
+    const r=pick([2,3,5,6,7,10,11]);
+    const sq=q=>q===1?`√${r}`:`${q}√${r}`;
+    const sqCarre=q=>q===1?`${r}`:`${q*q} × ${r}`;
+    const kind=pick(['A','B','C']);
+    let text, res, expl;
+    if(kind==='A'){
+      const p=rnd(2,9), q=rnd(1,4), dir=Math.random()<0.5;
+      text=dir?`(${p} + ${sq(q)})(${p} − ${sq(q)})`:`(${p} − ${sq(q)})(${p} + ${sq(q)})`;
+      res=p*p-q*q*r;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${p} et b = ${sq(q)}. Donc le produit vaut ${p}² − (${sq(q)})² = ${p*p} − ${sqCarre(q)} = ${p*p} − ${q*q*r} = <strong>${nb(res)}</strong>.`;
+    } else if(kind==='B'){
+      const q=rnd(2,9), dir=Math.random()<0.5;
+      text=dir?`(√${r} + ${q})(√${r} − ${q})`:`(√${r} − ${q})(√${r} + ${q})`;
+      res=r-q*q;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = √${r} et b = ${q}. Donc le produit vaut (√${r})² − ${q}² = ${r} − ${q*q} = <strong>${nb(res)}</strong>.`;
+    } else {
+      const q=rnd(1,3), p=rnd(2,9);
+      text=`(${sq(q)} + ${p})(${sq(q)} − ${p})`;
+      res=q*q*r-p*p;
+      expl=`On reconnaît l'identité remarquable (a + b)(a − b) = a² − b², avec a = ${sq(q)} et b = ${p}. Donc le produit vaut (${sq(q)})² − ${p}² = ${sqCarre(q)} − ${p*p} = ${q*q*r} − ${p*p} = <strong>${nb(res)}</strong>.`;
+    }
+    return {type:'input', text:`Calculez ${text}.`, answer:nb(res), explication:expl};
+  }},
+
+  { theme:"Algèbre & équations", generate:()=>{
+    const v=pick(['a','x','n','t','y']);
+    for(;;){
+      const a1=rnd(-4,6), b1=rnd(-9,9), k=rnd(2,6), sg=pick([1,-1,-1]), d=rnd(1,5), e=pick([1,-1])*rnd(1,9);
+      if(a1===0||b1===0) continue;
+      const ra=a1+sg*k*d, rb=b1+sg*k*e;
+      if(ra===0||rb===0) continue;
+      const dev=s27lin(sg*k*d,sg*k*e,v);
+      return {type:'input', text:`Réduisez l'expression : ${s27lin(a1,b1,v)} ${sg<0?'−':'+'} ${k}(${s27lin(d,e,v)}).`,
+        answer:s27lin(ra,rb,v), acceptedAnswers:s27linAcc(ra,rb,v),
+        explication:`On développe d'abord : ${sg<0?'−':''}${k}(${s27lin(d,e,v)}) = ${dev}${sg<0?' (le signe moins devant la parenthèse change le signe de chaque terme)':''}. On regroupe ensuite : pour les termes en ${v}, ${nb(a1)} + ${s27p(sg*k*d)} = ${nb(ra)} ; pour les nombres, ${nb(b1)} + ${s27p(sg*k*e)} = ${nb(rb)}. L'expression réduite est <strong>${s27lin(ra,rb,v)}</strong>.`};
+    }
+  }},
+
+  { theme:"Algèbre & équations", generate:()=>{
+    const v=pick(['x','y','n','a','t']), k=rnd(1,5), b=rnd(2,12), inv=Math.random()<0.3;
+    const kv=k===1?v:`${k}${v}`, k2=k===1?'':String(k*k);
+    const expr=inv?`${b*b} − ${k2}${v}²`:`${k2}${v}² − ${b*b}`;
+    const [A,B]=inv?[`${b}`,kv]:[kv,`${b}`];
+    const f1=`(${A}-${B})`, f2=`(${A}+${B})`;
+    return {type:'input', text:`Factorisez ${expr}.`, answer:`(${A} − ${B})(${A} + ${B})`,
+      acceptedAnswers:[f1+f2,f2+f1,f1+'×'+f2,f1+'*'+f2,f2+'×'+f1,f2+'*'+f1],
+      explication:`On reconnaît une différence de deux carrés, a² − b² = (a − b)(a + b). Ici, ${inv?`${b*b} = ${b}²`:`${k2}${v}² = (${kv})²`} et ${inv?`${k2}${v}² = (${kv})²`:`${b*b} = ${b}²`}, donc a = ${A} et b = ${B}. Ainsi ${expr} = <strong>(${A} − ${B})(${A} + ${B})</strong>.`};
+  }},
+
+  { theme:"Algèbre & équations", generate:()=>{
+    const v=pick(['x','x','x','y','n','t']);
+    for(;;){
+      const a=pick([1,2,3,4,5,6,7,8,-1,-2,-3,-4]), c=pick([1,2,3,4,5,6,-1,-2,-3,-4]);
+      if(a===c) continue;
+      const x0=pick([1,-1])*rnd(1,9), b=rnd(-9,9), d=b+(a-c)*x0;
+      if(b===0||d===0||Math.abs(d)>20) continue;
+      return {type:'input', text:`Résolvez l'équation : ${s27lin(a,b,v)} = ${s27lin(c,d,v)}.`, answer:nb(x0), acceptedAnswers:[`${x0}`,`${v}=${x0}`],
+        explication:`On regroupe les termes en ${v} d'un côté et les nombres de l'autre. Termes en ${v} : ${nb(a)}${v} − ${s27p(c)}${v} = ${nb(a-c)}${v}. Nombres : ${nb(d)} − ${s27p(b)} = ${nb(d-b)}. On obtient ${nb(a-c)}${v} = ${nb(d-b)}, donc ${v} = ${nb(d-b)} ÷ ${s27p(a-c)} = <strong>${nb(x0)}</strong>. Vérification : à gauche, ${s27p(a)} × ${s27p(x0)} + ${s27p(b)} = ${nb(a*x0+b)} ; à droite, ${s27p(c)} × ${s27p(x0)} + ${s27p(d)} = ${nb(c*x0+d)}.`};
+    }
+  }},
+
+  // ── AIRES & VOLUMES ────────────────────────────────
+  { theme:"Aires & volumes", generate:()=>{
+    const c=rnd(2,15), aire=c*c;
+    const u=pick(['cm','m','dm']);
+    const variante=pick(['cote','cote','perimetre']);
+    if(variante==='cote'){
+      return {type:'input', text:pick([`Quel est le côté d'un carré d'aire ${aire} ${u}² ?`,`L'aire d'un carré est de ${aire} ${u}². Quelle est la longueur de son côté ?`]),
+        answer:`${c}`, acceptedAnswers:[`${c}`,`${c}${u}`],
+        explication:`Le côté c d'un carré vérifie c × c = ${aire}, donc c = √${aire} = <strong>${c} ${u}</strong>, car ${c} × ${c} = ${aire}.`};
+    }
+    const objet=pick(['Un carré','Un jardin carré','Une cour carrée','Un champ carré']);
+    return {type:'input', text:`${objet} a une aire de ${aire} ${u}². Quel est son périmètre ?`,
+      answer:`${4*c}`, acceptedAnswers:[`${4*c}`,`${4*c}${u}`],
+      explication:`Le côté c du carré vérifie c × c = ${aire}, donc c = √${aire} = ${c} ${u}. Le périmètre d'un carré est 4 × c = 4 × ${c} = <strong>${4*c} ${u}</strong>.`};
+  }},
+
+  { theme:"Aires & volumes", generate:()=>{
+    const variante=pick(['rayon','diametre','inverse']);
+    const h=rnd(3,12);
+    if(variante==='rayon'){
+      const r=rnd(2,9);
+      return {type:'input', text:`Un cylindre a un rayon de ${r} cm et une hauteur de ${h} cm. Quelle est la longueur du rectangle qui apparaît dans son patron ?`,
+        answer:`${2*r}π`,
+        accept:raw=>{ const v=s27valPi(raw); if(!v) return false; return v.pi===1?Math.abs(v.k-2*r)<1e-9:(v.pi===0&&Math.abs(v.k-2*Math.PI*r)<=0.1); },
+        explication:`Dans le patron, le rectangle s'enroule autour du cylindre : sa longueur est égale au périmètre d'un disque de base. Ce périmètre est 2 × π × ${r} = <strong>${2*r}π cm</strong>, soit environ ${nb(Math.round(2*Math.PI*r*10)/10)} cm. L'autre côté du rectangle est la hauteur, ${h} cm.`,
+        figure:s27svgPatron({longueur:'?',hauteur:`${h} cm`,rayon:`r = ${r} cm`})};
+    }
+    if(variante==='diametre'){
+      const d=2*rnd(2,8);
+      return {type:'input', text:`Un cylindre a un diamètre de ${d} cm et une hauteur de ${h} cm. Quelle est la longueur du rectangle qui apparaît dans son patron ?`,
+        answer:`${d}π`,
+        accept:raw=>{ const v=s27valPi(raw); if(!v) return false; return v.pi===1?Math.abs(v.k-d)<1e-9:(v.pi===0&&Math.abs(v.k-Math.PI*d)<=0.1); },
+        explication:`Dans le patron, le rectangle s'enroule autour du cylindre : sa longueur est égale au périmètre d'un disque de base. Ce périmètre est π × diamètre = π × ${d} = <strong>${d}π cm</strong>, soit environ ${nb(Math.round(Math.PI*d*10)/10)} cm. L'autre côté du rectangle est la hauteur, ${h} cm.`,
+        figure:s27svgPatron({longueur:'?',hauteur:`${h} cm`,rayon:`d = ${d} cm`})};
+    }
+    const r=rnd(2,9);
+    return {type:'input', text:`Dans le patron d'un cylindre, le rectangle a pour longueur ${2*r}π cm et pour hauteur ${h} cm. Quel est le rayon des disques ?`,
+      answer:`${r}`, acceptedAnswers:[`${r}`,`${r}cm`],
+      explication:`La longueur du rectangle est égale au périmètre d'un disque : 2 × π × r = ${2*r}π. On divise les deux membres par 2π : r = ${2*r}π ÷ (2π) = <strong>${r} cm</strong>.`,
+      figure:s27svgPatron({longueur:`${2*r}π cm`,hauteur:`${h} cm`,rayon:'r = ?'})};
+  }},
+
+  // ── GÉOMÉTRIE PLANE : rosace et rotations ──────────
+  { theme:"Géométrie plane", generate:()=>{
+    const n=pick([3,4,5,6,8,9,10,12]), delta=360/n;
+    const variante=pick(['suivant','motif','nombre']);
+    const acc=a=>[`${a}`,`${a}°`];
+    if(variante==='suivant'){
+      return {type:'input', text:`La rosace ci-dessous est formée de motifs identiques, régulièrement répartis autour du point O. Quel est l'angle de la rotation de centre O qui transforme un motif en le motif suivant ?`,
+        answer:`${delta}`, acceptedAnswers:acc(delta), dedupeKey:`rosace|suivant|${n}`, figure:s27svgRosace(n,false),
+        explication:`Un tour complet mesure 360°. Les ${n} motifs sont régulièrement répartis autour de O : l'angle entre deux motifs consécutifs est 360° ÷ ${n} = <strong>${delta}°</strong>.`};
+    }
+    if(variante==='motif'){
+      const k=rnd(2,Math.min(n,7));
+      return {type:'input', text:`Les motifs de la rosace ci-dessous sont numérotés dans le sens inverse des aiguilles d'une montre. Quel est l'angle de la rotation de centre O, dans ce même sens, qui transforme le motif 1 en le motif ${k} ?`,
+        answer:`${(k-1)*delta}`, acceptedAnswers:acc((k-1)*delta), dedupeKey:`rosace|motif|${n}|${k}`, figure:s27svgRosace(n,true),
+        explication:`Entre deux motifs consécutifs, la rotation est de 360° ÷ ${n} = ${delta}°. Pour passer du motif 1 au motif ${k}, on tourne ${k-1} fois de cet angle : ${k-1} × ${delta}° = <strong>${(k-1)*delta}°</strong>.`};
+    }
+    return {type:'input', text:`Dans une rosace, la rotation de centre O et d'angle ${delta}° transforme chaque motif en le motif suivant. Combien de motifs forment la rosace complète ?`,
+      answer:`${n}`, acceptedAnswers:[`${n}`], dedupeKey:`rosace|nombre|${n}`,
+      explication:`Un tour complet mesure 360°. Le nombre de motifs est 360° ÷ ${delta}° = <strong>${n}</strong>.`};
+  }},
+];
+
 const GEN_3E = [
 
   // ── NOMBRES & CALCULS ──────────────────────────────
@@ -3064,6 +3414,7 @@ const GEN_3E = [
       figure:svgRepere(pts,36)};
   }},
 
+  ...GEN_SUJETS_2027,
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -5680,16 +6031,19 @@ const SUBTHEME_LABELS = {
       "Fraction d'un nombre (tiers, quart...)", "Carré d'un nombre", "Divisibilité (QCM)", "Pourcentage d'un nombre",
       "Fraction et écriture décimale", "Écriture scientifique et décimale", "Calcul avec nombres relatifs",
       "Diviseur d'un nombre", "Comparaison de divisibilité par 9", "Formule de réduction (choix du calcul)",
+      "Calcul avec des puissances de 10", "Écrire en une seule puissance de 10", "Ranger des nombres d'écritures différentes", "Nombre divisible par... (réponse libre)",
     ],
     'Algèbre & équations': [
       "Résoudre une équation simple", "Développer / réduire (QCM)", "Évaluer une expression pour x",
       "Expression littérale (phrase vers expression)", "Identité remarquable", "Factorisation",
       "Développer et réduire (avec x²)", "Résoudre une équation (QCM à distracteurs)", "Image par une fonction affine (QCM)",
+      "Produit de conjugués avec une racine", "Développer avec un signe moins, puis réduire", "Factoriser a² − b²", "Équation avec x des deux côtés",
     ],
     'Géométrie plane': [
       "Somme des angles d'un triangle", "Angles supplémentaires", "Périmètre ou aire d'un disque",
       "Aire d'un triangle ou d'un rectangle", "Nature d'un quadrilatère (codages)", "Triangle isocèle",
       "Quel calcul donne l'aire (formule)", "Périmètre contre aire (piège)", "Translation d'un motif",
+      "Rosace et rotations",
     ],
     'Statistiques & probabilités': [
       "Médiane (série simple)", "Moyenne", "Probabilité (sac de billes)", "Fréquence pile ou face",

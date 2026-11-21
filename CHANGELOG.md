@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions antérieures sont dans l'historique Git du dépôt.
 
+## 2026-11-21
+
+### Ajouté
+- Nouveaux automatismes de 3e, inspirés des deux sujets de référence 2027 : fractions à rendre irréductibles, calculs avec des puissances de 10, produit de conjugués avec une racine, rangement de nombres d'écritures différentes, développement avec un signe moins, factorisation de a² − b², équation avec x des deux côtés, racine carrée d'un carré, nombre divisible par plusieurs diviseurs, patron du cylindre, rosace et rotations.
+- Les mêmes questions sont proposées dans la console profs et dans AutoDNB3ème.
+- Mode détaillé : 9 nouveaux sous-thèmes dans « Nombres & calculs », « Algèbre & équations » et « Géométrie plane ».
+
 ## 2026-11-05
 
 ### Sécurité
