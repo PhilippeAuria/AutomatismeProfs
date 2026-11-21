@@ -8,6 +8,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - Nouveaux automatismes de 3e, inspirés des deux sujets de référence 2027 : fractions à rendre irréductibles, calculs avec des puissances de 10, produit de conjugués avec une racine, rangement de nombres d'écritures différentes, développement avec un signe moins, factorisation de a² − b², équation avec x des deux côtés, racine carrée d'un carré, nombre divisible par plusieurs diviseurs, patron du cylindre, rosace et rotations.
 - Les mêmes questions sont proposées dans la console profs et dans AutoDNB3ème.
 - Mode détaillé : 9 nouveaux sous-thèmes dans « Nombres & calculs », « Algèbre & équations » et « Géométrie plane ».
+- Thalès : 5 nouveaux types de questions pour le théorème et 5 pour sa réciproque, tous avec un schéma (triangles emboîtés, configuration en papillon, lampadaire et ombre) : calcul d'une longueur, égalité à reconnaître ou à compléter, parallèles ou non, valeur pour que les droites soient parallèles, conclusion par la réciproque ou la contraposée.
+- Mode détaillé : un sous-menu pour chaque thème de 3e (9 thèmes ajoutés) et de 6e (5 thèmes ajoutés).
 
 ## 2026-11-05
 

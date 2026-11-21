@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <!-- Sécurité : seul le script de cette page s'exécute (empreinte SHA-256), aucune connexion réseau. Détails : SECURITY.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gonPsm/1VLnS4uFUSOsjFodoSS75qJMcxPNoDHS0Q5E='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n9tHEtRFnzhmltJFxNPDk+1fcu/4836gsIIQpzz/K+s='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2234,6 +2234,288 @@ const GEN_SUJETS_2027=[
   }},
 ];
 
+// ═══════════════════════════════════════════════════════════
+// THALÈS : nouveaux générateurs, tous accompagnés d'un schéma
+// Bloc commun à la console profs et à l'appli élèves 3e (mêmes générateurs, mêmes questions).
+// Il n'utilise que rnd, pick, shuffle, nb et frac. Chaque question porte aussi un objet meta
+// (valeurs utilisées) qui ne sert qu'aux tests.
+// ═══════════════════════════════════════════════════════════
+const S28_COUPLES_EMB=[[1,2],[2,3],[3,4],[2,5],[3,5],[1,3],[4,5]];
+const S28_COUPLES_SAB=[[2,3],[3,4],[1,2],[2,5],[3,5],[3,2],[4,3],[5,2],[2,1],[3,1]];
+const S28_L_EMB=[['A','B','C','D','E'],['M','N','P','K','L'],['S','T','U','R','V'],['R','S','T','U','V'],['E','F','G','H','I'],['X','Y','Z','U','V']];
+const S28_L_SAB=[['A','B','O','C','D'],['M','N','O','P','Q'],['R','S','O','T','U'],['E','F','O','G','H'],['K','L','O','X','Y']];
+// Rapports de Thalès : (petit, grand) pour chacune des trois paires de longueurs
+const S28_PAIRES={emb:[['AD','AB'],['AE','AC'],['DE','BC']], sab:[['OA','OD'],['OB','OC'],['AB','CD']]};
+// Égalités vraies et fausses (clés génériques) utilisées pour les QCM et les compléments
+const S28_VRAIES={
+  emb:[[['AD','AB'],['AE','AC']],[['AD','AB'],['DE','BC']],[['AE','AC'],['DE','BC']],[['AD','DB'],['AE','EC']]],
+  sab:[[['OA','OD'],['OB','OC']],[['OA','OD'],['AB','CD']],[['OB','OC'],['AB','CD']],[['OA','OB'],['OD','OC']]],
+};
+const S28_FAUSSES={
+  emb:[[['AD','AB'],['AE','EC']],[['AD','AB'],['AC','AE']],[['AD','DB'],['AE','AC']],[['AD','AB'],['BC','DE']],[['AE','AC'],['EC','BC']],[['DE','BC'],['AD','DB']]],
+  sab:[[['OA','OD'],['OC','OB']],[['OA','OC'],['OB','OD']],[['OA','OD'],['CD','AB']],[['OA','OB'],['OC','OD']],[['OA','AB'],['OC','CD']]],
+};
+// Nom d'un segment à partir de sa clé générique (AD, OA...) et des lettres de la figure
+function s28nom(type,L,k){
+  const cles=type==='emb'?['A','B','C','D','E']:['A','B','O','C','D'];
+  const m={}; cles.forEach((c,i)=>{ m[c]=L[i]; });
+  return m[k[0]]+m[k[1]];
+}
+const s28droites=(type,L)=>type==='emb'?`(${L[3]}${L[4]}) et (${L[1]}${L[2]})`:`(${L[0]}${L[1]}) et (${L[3]}${L[4]})`;
+// Longueurs entières cohérentes (trois rapports égaux, facteurs d'agrandissement distincts)
+function s28cfg(type){
+  const [p,q]=pick(type==='emb'?S28_COUPLES_EMB:S28_COUPLES_SAB);
+  const [m,n,r]=shuffle([1,2,3,4]).slice(0,3);
+  return type==='emb'?{AD:p*m,AB:q*m,AE:p*n,AC:q*n,DE:p*r,BC:q*r}:{OA:p*m,OD:q*m,OB:p*n,OC:q*n,AB:p*r,CD:q*r};
+}
+const s28ratio=(type,c)=>type==='emb'?c.AD/c.AB:c.OD/c.OA;
+const s28eqHtml=(type,L,eq)=>eq.map(([a,b])=>frac(s28nom(type,L,a),s28nom(type,L,b))).join(' = ');
+
+function s28txt(x,y,anchor,size,fill,weight,s){
+  return `<text x="${x.toFixed(1)}" y="${(y+size*0.35).toFixed(1)}" text-anchor="${anchor}" font-size="${size}" fill="${fill}" font-weight="${weight}" font-family="sans-serif">${s}</text>`;
+}
+// Longueur écrite en bleu ; l'inconnue « ? » en orange
+function s28nombre(x,y,anchor,s){
+  return s==='?'?s28txt(x,y,anchor,22,'var(--orange)',800,'?'):s28txt(x,y,anchor,19,'var(--accent)',700,s);
+}
+const s28f=v=>v.toFixed(1);
+const s28ln=(P,Q,c,w,extra)=>`<line x1="${s28f(P.x)}" y1="${s28f(P.y)}" x2="${s28f(Q.x)}" y2="${s28f(Q.y)}" stroke="${c}" stroke-width="${w}"${extra||''}/>`;
+const s28dot=P=>`<circle cx="${s28f(P.x)}" cy="${s28f(P.y)}" r="3.5" fill="var(--svg-point)"/>`;
+// Étiquette de sommet : à l'extérieur, dans la direction opposée au centre
+function s28sommet(V,C,lettre,dist){
+  const l=Math.hypot(V.x-C.x,V.y-C.y)||1, d=dist||21;
+  return s28txt(V.x+(V.x-C.x)/l*d,V.y+(V.y-C.y)/l*d,'middle',18,'currentColor',700,lettre);
+}
+
+// Triangle ABC, D sur [AB], E sur [AC], (DE) parallèle à (BC).
+// lab : AD, DB, AE, EC (parties), AB, AC (côtés entiers, avec cote), DE, BC. par : colorer les parallèles.
+function s28svgEmboite(L,lab,opt){
+  const [lA,lB,lC,lD,lE]=L; opt=opt||{};
+  const A={x:200,y:38}, B={x:78,y:240}, C={x:322,y:240};
+  const tt=Math.min(0.62,Math.max(0.4,opt.t||0.55));
+  const D={x:A.x+tt*(B.x-A.x),y:A.y+tt*(B.y-A.y)}, E={x:A.x+tt*(C.x-A.x),y:A.y+tt*(C.y-A.y)};
+  const G={x:(A.x+B.x+C.x)/3,y:(A.y+B.y+C.y)/3};
+  const cS='var(--svg-stroke)', cO='var(--orange)';
+  const colPar=opt.par===false?cS:cO;
+  const norm=(P,Q)=>{ let nx=-(Q.y-P.y), ny=Q.x-P.x; const l=Math.hypot(nx,ny); nx/=l; ny/=l; const mx=(P.x+Q.x)/2, my=(P.y+Q.y)/2; if((mx-G.x)*nx+(my-G.y)*ny<0){ nx=-nx; ny=-ny; } return {nx,ny,mx,my}; };
+  const etendue=s=>{ const size=s==='?'?22:19; return {w:String(s).length*size*0.6,h:size*0.9}; };
+  const cote=(P,Q,s)=>{ if(s===undefined||s==='') return ''; const {nx,ny,mx,my}=norm(P,Q), e=etendue(s), d=8+Math.abs(nx)*e.w/2+Math.abs(ny)*e.h/2; return s28nombre(mx+nx*d,my+ny*d,'middle',s); };
+  // Côté entier : trait de cote parallèle au côté, écarté vers l'extérieur
+  const cote2=(P,Q,s)=>{ if(s===undefined||s==='') return ''; const {nx,ny}=norm(P,Q), off=50, e=etendue(s);
+    const P2={x:P.x+nx*off,y:P.y+ny*off}, Q2={x:Q.x+nx*off,y:Q.y+ny*off}, M={x:(P2.x+Q2.x)/2,y:(P2.y+Q2.y)/2}, d=8+Math.abs(nx)*e.w/2+Math.abs(ny)*e.h/2;
+    const tick=V=>s28ln({x:V.x-nx*6,y:V.y-ny*6},{x:V.x+nx*6,y:V.y+ny*6},cS,1.6);
+    return s28ln(P,P2,cS,1,' stroke-dasharray="4 3"')+s28ln(Q,Q2,cS,1,' stroke-dasharray="4 3"')+s28ln(P2,Q2,cS,1.6)+tick(P2)+tick(Q2)+s28nombre(M.x+nx*d,M.y+ny*d,'middle',s); };
+  return `<svg width="100%" viewBox="0 0 400 290" style="max-width:400px">
+    ${s28ln(A,B,cS,2.2)}${s28ln(A,C,cS,2.2)}${s28ln(B,C,colPar,2.6)}${s28ln(D,E,colPar,2.6)}
+    ${s28dot(A)}${s28dot(B)}${s28dot(C)}${s28dot(D)}${s28dot(E)}
+    ${s28sommet(A,G,lA)}${s28sommet(B,G,lB)}${s28sommet(C,G,lC)}${s28sommet(D,G,lD,19)}${s28sommet(E,G,lE,19)}
+    ${cote(A,D,lab.AD)}${cote(D,B,lab.DB)}${cote(A,E,lab.AE)}${cote(E,C,lab.EC)}${cote(B,C,lab.BC)}
+    ${lab.DE===undefined?'':s28nombre((D.x+E.x)/2,D.y-18,'middle',lab.DE)}
+    ${cote2(A,B,lab.AB)}${cote2(A,C,lab.AC)}
+  </svg>`;
+}
+
+// Deux sécantes en O, (AB) parallèle à (CD) : figure en sablier (configuration « papillon »).
+// lab : OA, OB, OC, OD, AB, CD.
+function s28svgSablier(L,lab,opt){
+  const [lA,lB,lO,lC,lD]=L; opt=opt||{};
+  const O={x:200,y:152}, u={x:-124,y:-92}, v={x:124,y:-92};
+  const lam=Math.min(0.9,Math.max(0.55,opt.lam||0.7));
+  const A={x:O.x+u.x,y:O.y+u.y}, B={x:O.x+v.x,y:O.y+v.y}, D={x:O.x-lam*u.x,y:O.y-lam*u.y}, C={x:O.x-lam*v.x,y:O.y-lam*v.y};
+  const cS='var(--svg-stroke)', cO='var(--orange)', colPar=opt.par===false?cS:cO;
+  const ext=(P,Q,k)=>({x:Q.x+(Q.x-P.x)*k,y:Q.y+(Q.y-P.y)*k});
+  const lg=(P,Q,bas)=>{ const dx=Q.x-P.x, dy=Q.y-P.y, l=Math.hypot(dx,dy); let nx=-dy/l, ny=dx/l; if(bas?ny<0:ny>0){ nx=-nx; ny=-ny; } return {nx,ny}; };
+  // étiquette d'un segment issu de O, placée dans l'ouverture latérale (bas : vers le bas pour A et B)
+  const seg=(P,s,bas)=>{ if(s===undefined||s==='') return ''; const {nx,ny}=lg(O,P,bas), mx=(O.x+P.x)/2, my=(O.y+P.y)/2, size=s==='?'?22:19, w=String(s).length*size*0.6, h=size*0.9, d=9+Math.abs(nx)*w/2+Math.abs(ny)*h/2; return s28nombre(mx+nx*d,my+ny*d,'middle',s); };
+  return `<svg width="100%" viewBox="0 0 400 290" style="max-width:400px">
+    ${s28ln(ext(D,A,0.06),ext(A,D,0.06),cS,2.2)}${s28ln(ext(C,B,0.06),ext(B,C,0.06),cS,2.2)}
+    ${s28ln(A,B,colPar,2.6)}${s28ln(C,D,colPar,2.6)}
+    ${s28dot(A)}${s28dot(B)}${s28dot(C)}${s28dot(D)}${s28dot(O)}
+    ${s28sommet(A,O,lA,32)}${s28sommet(B,O,lB,32)}${s28sommet(C,O,lC,32)}${s28sommet(D,O,lD,32)}
+    ${s28txt(O.x,O.y-24,'middle',18,'currentColor',700,lO)}
+    ${seg(A,lab.OA,true)}${seg(B,lab.OB,true)}${seg(C,lab.OC,false)}${seg(D,lab.OD,false)}
+    ${lab.AB===undefined?'':s28nombre((A.x+B.x)/2,A.y-22,'middle',lab.AB)}
+    ${lab.CD===undefined?'':s28nombre((C.x+D.x)/2,C.y+24,'middle',lab.CD)}
+  </svg>`;
+}
+const s28fig=(type,L,lab,c,par)=>type==='emb'?s28svgEmboite(L,lab,{t:c.AD/c.AB,par}):s28svgSablier(L,lab,{lam:c.OD/c.OA,par});
+
+// Lampadaire, piquet et ombre : deux triangles emboîtés dont les côtés verticaux sont parallèles.
+// lab : H (lampadaire), h (piquet), d (distance), s (ombre).
+function s28svgLampadaire(d,s,lab){
+  const cS='var(--svg-stroke)', cO='var(--orange)';
+  const sol=206, P={x:70,y:sol}, S={x:350,y:sol}, Ltop={x:70,y:56};
+  const Q={x:70+280*d/(d+s),y:sol}, T={x:Q.x,y:sol-150*s/(d+s)};
+  const cote=(x1,x2,y,txt)=>s28ln({x:x1,y},{x:x2,y},cS,1.6)+s28ln({x:x1,y:y-6},{x:x1,y:y+6},cS,1.6)+s28ln({x:x2,y:y-6},{x:x2,y:y+6},cS,1.6)+s28nombre((x1+x2)/2,y+22,'middle',txt);
+  return `<svg width="100%" viewBox="0 0 400 270" style="max-width:400px">
+    ${s28ln({x:36,y:sol},{x:376,y:sol},cS,2.2)}
+    ${s28ln(P,Ltop,cS,4)}<circle cx="${Ltop.x}" cy="${Ltop.y}" r="8" fill="var(--orange)"/>
+    ${s28ln(Ltop,S,cO,2,' stroke-dasharray="7 4"')}
+    ${s28ln(Q,T,cS,4)}
+    ${s28dot(S)}
+    ${s28nombre(P.x-16,(sol+Ltop.y)/2,'end',lab.H)}
+    ${s28nombre(Q.x-16,(sol+T.y)/2,'end',lab.h)}
+    ${cote(P.x,Q.x,sol+16,lab.d)}${cote(Q.x,S.x,sol+16,lab.s)}
+  </svg>`;
+}
+
+// ── générateurs ────────────────────────────────────────────
+// Calcul d'une longueur : on lit trois longueurs sur le schéma et on en déduit la quatrième
+function s28calcul(type){
+  const c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type], ord=shuffle([0,1,2]);
+  const comp=pr[ord[0]], inc=pr[ord[1]], pos=pick([0,1]), unk=inc[pos], known=inc[1-pos];
+  const lab={}; lab[comp[0]]=String(c[comp[0]]); lab[comp[1]]=String(c[comp[1]]); lab[known]=String(c[known]); lab[unk]='?';
+  const nm=k=>s28nom(type,L,k), egal=pr.map(([a,b])=>frac(nm(a),nm(b))).join(' = ');
+  const r=frac(c[comp[0]],c[comp[1]]);
+  const calc=pos===0
+    ? `${r} = ${frac(nm(unk),c[known])}, donc ${nm(unk)} = ${c[comp[0]]} × ${c[known]} ÷ ${c[comp[1]]} = <strong>${c[unk]}</strong>`
+    : `${r} = ${frac(c[known],nm(unk))}, donc ${nm(unk)} = ${c[comp[1]]} × ${c[known]} ÷ ${c[comp[0]]} = <strong>${c[unk]}</strong>`;
+  const cadre=type==='emb'?`Les droites ${s28droites(type,L)} sont parallèles : d'après le théorème de Thalès, `:`Les droites ${s28droites(type,L)} sont parallèles et les points ${L[0]}, ${L[2]}, ${L[4]} d'une part, ${L[1]}, ${L[2]}, ${L[3]} d'autre part, sont alignés : d'après le théorème de Thalès, `;
+  return {type:'input', text:`Dans la figure ci-dessous (longueurs en cm), les droites ${s28droites(type,L)} sont parallèles. Calculez ${nm(unk)}.`,
+    answer:`${c[unk]}`, figure:s28fig(type,L,lab,c,true), dedupeKey:`thales|calcul|${type}|${JSON.stringify(lab)}`,
+    explication:`${cadre}${egal}. On utilise les deux rapports dont on connaît les longueurs : ${calc}.`, meta:{type,c,lab,unk,L}};
+}
+
+const S28_OBJETS=[
+  {un:'un piquet',le:'Le piquet',du:'du piquet'},{un:'un panneau',le:'Le panneau',du:'du panneau'},
+  {un:'une barrière',le:'La barrière',du:'de la barrière'},{un:'un poteau',le:'Le poteau',du:'du poteau'},
+];
+function s28lampadaire(){
+  for(;;){
+    const h=rnd(1,4), s=rnd(1,8), d=rnd(1,8), H=h*(s+d)/s;
+    if(!Number.isInteger(H)||H<=h||H>14||s/(s+d)<0.25||s/(s+d)>0.75) continue;
+    const inconnue=pick(['H','h']), o=pick(S28_OBJETS), tot=d+s;
+    const lab={H:String(H),h:String(h),d:String(d),s:String(s)}; lab[inconnue]='?';
+    const base=`Un lampadaire éclaire ${o.un}. Les longueurs sont en mètres. Le pied ${o.du} est à ${d} m du pied du lampadaire et son ombre mesure ${s} m.`;
+    const text=inconnue==='H'?`${base} ${o.le} mesure ${h} m de haut. Quelle est la hauteur du lampadaire ?`:`${base} Le lampadaire mesure ${H} m de haut. Quelle est la hauteur ${o.du} ?`;
+    const debut=`Le lampadaire et ${o.un.replace(/^une? /,o.un[2]==='e'?'la ':'le ')} sont tous les deux perpendiculaires au sol, donc parallèles : on est dans une configuration de Thalès. Le rayon de lumière passe par le haut du lampadaire, le haut ${o.du} et le bout de l'ombre. La distance du pied du lampadaire au bout de l'ombre est ${d} + ${s} = ${tot} m. Le rapport des hauteurs est égal au rapport des distances au bout de l'ombre : `;
+    const fin=inconnue==='H'
+      ? `${frac(h,'?')} = ${frac(s,tot)}, où ? est la hauteur du lampadaire. Donc la hauteur du lampadaire est ${h} × ${tot} ÷ ${s} = <strong>${H} m</strong>.`
+      : `${frac('?',H)} = ${frac(s,tot)}, où ? est la hauteur ${o.du}. Donc la hauteur est ${H} × ${s} ÷ ${tot} = <strong>${h} m</strong>.`;
+    return {type:'input', text, answer:`${inconnue==='H'?H:h}`, figure:s28svgLampadaire(d,s,lab), dedupeKey:`thales|lampadaire|${H}|${h}|${d}|${s}|${inconnue}|${o.un}`, explication:debut+fin, meta:{H,h,d,s,inconnue,lab}};
+  }
+}
+
+// QCM : quelle égalité de Thalès est vraie ? (figure sans valeurs)
+function s28qcmEgalite(){
+  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB);
+  const v=pick(S28_VRAIES[type]), faux=shuffle(S28_FAUSSES[type]).slice(0,3);
+  const bonne=s28eqHtml(type,L,v), choices=shuffle([bonne,...faux.map(f=>s28eqHtml(type,L,f))]);
+  const comp=type==='emb'
+    ? `Le petit triangle ${L[0]}${L[3]}${L[4]} et le grand triangle ${L[0]}${L[1]}${L[2]} ont leurs côtés proportionnels : ${s28eqHtml(type,L,[S28_PAIRES.emb[0],S28_PAIRES.emb[1],S28_PAIRES.emb[2]])}. On compare toujours des côtés qui se correspondent.`
+    : `Les deux triangles ${L[2]}${L[0]}${L[1]} et ${L[2]}${L[4]}${L[3]} ont leurs côtés proportionnels : ${s28eqHtml(type,L,[S28_PAIRES.sab[0],S28_PAIRES.sab[1],S28_PAIRES.sab[2]])}. On compare toujours des côtés qui se correspondent.`;
+  return {type:'qcm', text:`Dans la figure ci-dessous, les droites ${s28droites(type,L)} sont parallèles. Quelle égalité est vraie ?`, choices, correct:choices.indexOf(bonne),
+    figure:s28fig(type,L,{},s28cfg(type),true), dedupeKey:`thales|egalite|${type}|${L.join('')}|${JSON.stringify(v)}`,
+    explication:`${comp} L'égalité correcte est <strong>${bonne}</strong>.`, meta:{type,L,vrai:v,faux}};
+}
+
+// Compléter une égalité de Thalès : un des quatre termes est remplacé par « ... »
+function s28completer(){
+  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), v=pick(S28_VRAIES[type]);
+  const cases=[[0,0],[0,1],[1,0],[1,1]], [i,j]=pick(cases), cache=v[i][j], nom=s28nom(type,L,cache);
+  const aff=v.map((eq,a)=>frac(...eq.map((k,b)=>a===i&&b===j?'…':s28nom(type,L,k)))).join(' = ');
+  const inv=nom[1]+nom[0];
+  return {type:'input', text:`Dans la figure ci-dessous, les droites ${s28droites(type,L)} sont parallèles. Quel segment faut-il écrire à la place des points de suspension pour que l'égalité de Thalès soit vraie ? ${aff}`,
+    answer:nom, acceptedAnswers:[nom,inv], figure:s28fig(type,L,{},s28cfg(type),true), dedupeKey:`thales|completer|${type}|${L.join('')}|${JSON.stringify(v)}|${i}${j}`,
+    explication:`Les côtés des deux triangles sont proportionnels, et chaque rapport compare un côté du petit triangle au côté correspondant du grand triangle. Dans ${s28eqHtml(type,L,v)}, le terme qui manque est <strong>${nom}</strong>.`, meta:{type,L,vrai:v,cache:[i,j],nom}};
+}
+
+// Réciproque : quelle égalité faut-il vérifier ? (les quatre longueurs sont données sur la figure)
+function s28qcmVerifier(){
+  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), c=s28cfg(type), pr=S28_PAIRES[type];
+  const eq=[pr[0],pr[1]];
+  const faux=type==='emb'
+    ? [[['AD','AB'],['AC','AE']],[['AD','DB'],['AE','AC']],[['AD','AB'],['EC','AC']],[['AD','AE'],['AB','EC']]]
+    : [[['OA','OD'],['OC','OB']],[['OA','OC'],['OB','OD']],[['OA','OD'],['OB','OD']],[['OA','OB'],['OC','OD']]];
+  const lab=type==='emb'?{AD:String(c.AD),AB:String(c.AB),AE:String(c.AE),AC:String(c.AC)}:{OA:String(c.OA),OD:String(c.OD),OB:String(c.OB),OC:String(c.OC)};
+  const bonne=s28eqHtml(type,L,eq), choices=shuffle([bonne,...shuffle(faux).slice(0,3).map(f=>s28eqHtml(type,L,f))]);
+  const [a,b]=pr[0].map(k=>s28nom(type,L,k)), [e,f]=pr[1].map(k=>s28nom(type,L,k));
+  return {type:'qcm', text:`Dans la figure ci-dessous (longueurs en cm), les points sont alignés comme sur le dessin. Pour savoir si les droites ${s28droites(type,L)} sont parallèles, quelle égalité faut-il vérifier ?`, choices, correct:choices.indexOf(bonne),
+    figure:s28fig(type,L,lab,c,false), dedupeKey:`thales|verifier|${type}|${L.join('')}|${JSON.stringify(lab)}`,
+    explication:`D'après la réciproque du théorème de Thalès, les droites sont parallèles lorsque les rapports de longueurs qui se correspondent sont égaux. Il faut donc comparer ${frac(a,b)} et ${frac(e,f)}, c'est-à-dire vérifier l'égalité <strong>${bonne}</strong>.`, meta:{type,L,lab,vrai:eq,faux}};
+}
+
+// Réciproque : parallèles ou non ? Les longueurs sont lues sur la figure
+function s28ouiNon(type){
+  const c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), par=Math.random()<0.45;
+  let lab, expl;
+  if(type==='emb'){
+    const AE=par?c.AE:Math.min(c.AC-1,Math.max(1,c.AE+pick([-1,1])));
+    const parties=Math.random()<0.5;
+    const {AD,AB,AC}=c;
+    lab=parties?{AD:String(AD),DB:String(AB-AD),AE:String(AE),EC:String(AC-AE)}:{AD:String(AD),AB:String(AB),AE:String(AE),AC:String(AC)};
+    const ok=AD*AC===AE*AB;
+    const nm=k=>s28nom(type,L,k);
+    const rap=`On compare ${frac(nm('AD'),nm('AB'))} et ${frac(nm('AE'),nm('AC'))}`;
+    const somme=parties?`On calcule d'abord ${nm('AB')} = ${AD} + ${AB-AD} = ${AB} et ${nm('AC')} = ${AE} + ${AC-AE} = ${AC}. `:'';
+    expl=`${somme}${rap} : ${frac(AD,AB)} et ${frac(AE,AC)}. `+(ok
+      ? `Ces deux rapports sont égaux, et les points sont alignés dans le même ordre : d'après la réciproque du théorème de Thalès, les droites ${s28droites(type,L)} sont <strong>parallèles</strong>.`
+      : `Ces deux rapports ne sont pas égaux : d'après la contraposée du théorème de Thalès, les droites ${s28droites(type,L)} <strong>ne sont pas parallèles</strong>.`);
+    return {type:'input', text:`Dans la figure ci-dessous (longueurs en cm), les droites ${s28droites(type,L)} sont-elles parallèles ?`, answer:ok?'Oui':'Non',
+      figure:s28fig(type,L,lab,c,false), dedupeKey:`thales|ouinon|emb|${JSON.stringify(lab)}`, explication:expl, meta:{type,ok,lab,c:{AD,AB,AE,AC}}};
+  }
+  const OB=par?c.OB:Math.max(1,c.OB+pick([-1,1]));
+  const {OA,OD,OC}=c, ok=OA*OC===OB*OD;
+  lab={OA:String(OA),OD:String(OD),OB:String(OB),OC:String(OC)};
+  const nm=k=>s28nom(type,L,k);
+  expl=`On compare ${frac(nm('OA'),nm('OD'))} et ${frac(nm('OB'),nm('OC'))} : ${frac(OA,OD)} et ${frac(OB,OC)}. `+(ok
+    ? `Ces deux rapports sont égaux, et les points ${L[0]}, ${L[2]}, ${L[4]} d'une part, ${L[1]}, ${L[2]}, ${L[3]} d'autre part, sont alignés dans le même ordre : d'après la réciproque du théorème de Thalès, les droites ${s28droites(type,L)} sont <strong>parallèles</strong>.`
+    : `Ces deux rapports ne sont pas égaux : d'après la contraposée du théorème de Thalès, les droites ${s28droites(type,L)} <strong>ne sont pas parallèles</strong>.`);
+  return {type:'input', text:`Dans la figure ci-dessous (longueurs en cm), les droites ${s28droites(type,L)} sont-elles parallèles ?`, answer:ok?'Oui':'Non',
+    figure:s28fig(type,L,lab,c,false), dedupeKey:`thales|ouinon|sab|${JSON.stringify(lab)}`, explication:expl, meta:{type,ok,lab,c:{OA,OD,OB,OC}}};
+}
+
+// Réciproque : quelle longueur pour que les droites soient parallèles ?
+function s28valeurParallele(){
+  const type=pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type];
+  const quatre=[...pr[0],...pr[1]], unk=pick(quatre), lab={};
+  quatre.forEach(k=>{ lab[k]=k===unk?'?':String(c[k]); });
+  const nm=k=>s28nom(type,L,k), val=c[unk];
+  const idx=quatre.indexOf(unk), partenaire=quatre[idx^1], autre=idx<2?pr[1]:pr[0];
+  const calc=idx%2===0
+    ? `${frac(nm(unk),c[partenaire])} = ${frac(c[autre[0]],c[autre[1]])}, donc ${nm(unk)} = ${c[partenaire]} × ${c[autre[0]]} ÷ ${c[autre[1]]} = <strong>${val}</strong>`
+    : `${frac(c[partenaire],nm(unk))} = ${frac(c[autre[0]],c[autre[1]])}, donc ${nm(unk)} = ${c[partenaire]} × ${c[autre[1]]} ÷ ${c[autre[0]]} = <strong>${val}</strong>`;
+  return {type:'input', text:`Dans la figure ci-dessous (longueurs en cm), pour quelle valeur de ${nm(unk)} les droites ${s28droites(type,L)} sont-elles parallèles ?`, answer:`${val}`,
+    figure:s28fig(type,L,lab,c,false), dedupeKey:`thales|valeur|${type}|${JSON.stringify(lab)}`,
+    explication:`D'après la réciproque du théorème de Thalès, les droites sont parallèles lorsque ${frac(nm(pr[0][0]),nm(pr[0][1]))} = ${frac(nm(pr[1][0]),nm(pr[1][1]))}. On a donc ${calc}.`, meta:{type,c,lab,unk,L}};
+}
+
+// Réciproque : que peut-on conclure ? (théorème, réciproque ou contraposée)
+function s28conclusion(){
+  const type=pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type], eg=Math.random()<0.5;
+  const f=type==='emb'?['AD','AB','AE','AC']:['OA','OD','OB','OC'], v={};
+  f.forEach(k=>{ v[k]=c[k]; });
+  if(!eg){ const k=f[2]; v[k]=Math.max(1,v[k]+pick([-1,1])); if(type==='emb'&&v.AE>=v.AC) v.AE=v.AC-1; }
+  const ok=v[f[0]]*v[f[3]]===v[f[1]]*v[f[2]];
+  const lab={}; f.forEach(k=>{ lab[k]=String(v[k]); });
+  if(type==='emb'&&Math.random()<0.5){ delete lab.AB; delete lab.AC; lab.DB=String(v.AB-v.AD); lab.EC=String(v.AC-v.AE); }
+  const dr=s28droites(type,L), nm=k=>s28nom(type,L,k);
+  const bonne=ok?`Les droites ${dr} sont parallèles, d'après la réciproque du théorème de Thalès`:`Les droites ${dr} ne sont pas parallèles, d'après la contraposée du théorème de Thalès`;
+  const mauvaises=ok
+    ? [`Les droites ${dr} sont parallèles, d'après le théorème de Thalès`,`Les droites ${dr} ne sont pas parallèles, d'après la contraposée du théorème de Thalès`,`On ne peut pas conclure`]
+    : [`Les droites ${dr} ne sont pas parallèles, d'après la réciproque du théorème de Thalès`,`Les droites ${dr} sont parallèles, d'après la réciproque du théorème de Thalès`,`On ne peut pas conclure`];
+  const choices=shuffle([bonne,...mauvaises]);
+  const r1=frac(v[f[0]],v[f[1]]), r2=frac(v[f[2]],v[f[3]]);
+  return {type:'qcm', text:`Dans la figure ci-dessous (longueurs en cm), les points sont alignés comme sur le dessin. Que peut-on conclure pour les droites ${dr} ?`, choices, correct:choices.indexOf(bonne),
+    figure:s28fig(type,L,lab,c,false), dedupeKey:`thales|conclusion|${type}|${JSON.stringify(lab)}`,
+    explication:`On compare ${frac(nm(pr[0][0]),nm(pr[0][1]))} et ${frac(nm(pr[1][0]),nm(pr[1][1]))} : ${r1} et ${r2}. `+(ok
+      ? `Les rapports sont égaux et les points sont alignés dans le même ordre : c'est la réciproque du théorème de Thalès qui permet de conclure. <strong>${bonne}</strong>.`
+      : `Les rapports ne sont pas égaux : on ne peut pas utiliser la réciproque, c'est la contraposée du théorème de Thalès qui permet de conclure. <strong>${bonne}</strong>.`), meta:{type,ok,lab,v,L}};
+}
+
+const GEN_THALES_2027=[
+  { theme:"Thalès - Théorème", generate:()=>s28calcul('emb') },
+  { theme:"Thalès - Théorème", generate:()=>s28calcul('sab') },
+  { theme:"Thalès - Théorème", generate:s28lampadaire },
+  { theme:"Thalès - Théorème", generate:s28qcmEgalite },
+  { theme:"Thalès - Théorème", generate:s28completer },
+  { theme:"Thalès - Réciproque", generate:s28qcmVerifier },
+  { theme:"Thalès - Réciproque", generate:()=>s28ouiNon('emb') },
+  { theme:"Thalès - Réciproque", generate:()=>s28ouiNon('sab') },
+  { theme:"Thalès - Réciproque", generate:s28valeurParallele },
+  { theme:"Thalès - Réciproque", generate:s28conclusion },
+];
+
 const GEN_3E = [
 
   // ── NOMBRES & CALCULS ──────────────────────────────
@@ -3421,6 +3703,7 @@ const GEN_3E = [
   }},
 
   ...GEN_SUJETS_2027,
+  ...GEN_THALES_2027,
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -6074,6 +6357,33 @@ const SUBTHEME_LABELS = {
       "Lire un antécédent sur un graphique", "Du point du graphique à la notation (QCM)", "Nombre d'antécédents (parabole, QCM)",
       "Fonction linéaire à partir d'une valeur", "Image de 0 (terme constant)",
     ],
+    'Fractions': [
+      "Division et valeur décimale d'une fraction", "Somme, différence ou produit de fractions", "Ranger des fractions (QCM)", "Fractions à rendre irréductibles",
+    ],
+    'Pythagore - Théorème': [
+      "Calculer une longueur (triangle rectangle)", "Situation concrète (échelle, mât, toboggan...)", "Diagonale d'un rectangle", "Quelle égalité écrire (QCM)", "Calculer seulement un carré", "Reconnaître l'hypoténuse (QCM)",
+    ],
+    'Pythagore - Réciproque': [
+      "Rectangle ou non (justification en QCM)", "Rectangle ou non (réponse directe)", "En quel sommet le triangle est rectangle", "Quelle égalité faut-il vérifier (QCM)", "Situation concrète (équerrage, angle droit)",
+    ],
+    'Thalès - Théorème': [
+      "Triangles emboîtés : calculer DE (parties du côté)", "Papillon : calculer OD", "Triangles emboîtés : calculer une longueur (schéma)", "Papillon : calculer une longueur (schéma)", "Lampadaire, piquet et ombre", "Quelle égalité de Thalès est vraie (QCM)", "Compléter une égalité de Thalès",
+    ],
+    'Thalès - Réciproque': [
+      "Parallèles ou non (valeurs dans l'énoncé)", "Quelle égalité faut-il vérifier (QCM)", "Parallèles ou non : triangles emboîtés (schéma)", "Parallèles ou non : papillon (schéma)", "Quelle longueur pour que les droites soient parallèles", "Que conclure : réciproque ou contraposée (QCM)",
+    ],
+    'Trigonométrie': [
+      "Angles complémentaires dans un triangle rectangle", "Reconnaître le cosinus (QCM)", "Choisir la formule pour un côté (QCM)",
+    ],
+    'Aires & volumes': [
+      "Volume d'un pavé droit", "Volume d'un cylindre", "Conversions d'aires et de volumes", "Racine carrée : côté ou périmètre d'un carré", "Patron du cylindre",
+    ],
+    "Conversions d'unités": [
+      "Conversion simple (longueur, masse, durée)", "Autres conversions (durées, contenances, longueurs)", "Fraction d'heure en minutes", "Litres et cm³",
+    ],
+    'Repère & coordonnées': [
+      "Lire les coordonnées d'un point", "Lire une abscisse ou une ordonnée", "Écrire les coordonnées ou situer un point par rapport à l'axe", "Symétrique d'un point (symétrie centrale)",
+    ],
   },
   '6e': {
     'Nombres & calculs': [
@@ -6096,6 +6406,21 @@ const SUBTHEME_LABELS = {
       "Reconnaître une figure usuelle (codages)", "Angle droit, aigu ou obtus",
       "Notations : droite, segment, demi-droite", "Compléter une propriété (parallèles/perpendiculaires)",
       "Médiatrice comme axe de symétrie", "Inégalité triangulaire",
+    ],
+    'Symétrie axiale': [
+      "Axe de symétrie d'une figure (oui ou non)", "Symétrique d'un point sur un quadrillage", "Nombre d'axes de symétrie d'une figure", "Compléter une figure par symétrie", "Lettres et axes de symétrie", "Où se trouve le symétrique d'un point (distance à l'axe)",
+    ],
+    'Proportionnalité': [
+      "Recette : quantité pour un autre nombre de personnes", "Reconnaître une situation de proportionnalité", "Prix de plusieurs objets (même prix unitaire)", "Prix d'un seul objet",
+    ],
+    'Statistiques': [
+      "Lire une valeur sur un diagramme", "Plus grande ou plus petite valeur (diagramme)", "Compter les catégories au-dessus ou en dessous d'un seuil", "Écart entre deux valeurs du diagramme", "Total d'un diagramme", "Compléter une case d'un tableau d'effectifs", "Retrouver une valeur à partir d'un total", "Catégorie d'effectif le plus grand (tableau)", "Écart entre deux colonnes d'un tableau", "Effectif total ou écart entre deux effectifs",
+    ],
+    'Solides & volumes': [
+      "Cubes cachés dans un empilement", "Litres et dm³", "Faces, arêtes et sommets", "Reconnaître un solide à sa description",
+    ],
+    'Programmation': [
+      "Action d'un bloc de programmation", "Distance totale avec une répétition", "Angle total de rotation", "Nombre de répétitions pour une figure", "Figure tracée par un programme", "Bloc à choisir (lever ou baisser le stylo)", "Durée totale d'un programme",
     ],
   },
   '5e': {
