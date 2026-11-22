@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <!-- Sécurité : seul le script de cette page s'exécute (empreinte SHA-256), aucune connexion réseau. Détails : SECURITY.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n9tHEtRFnzhmltJFxNPDk+1fcu/4836gsIIQpzz/K+s='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cIb+X4vMsy/E+G/oAIUTAWUytEdVNjUbhT91aVXcrtM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2397,8 +2397,8 @@ function s28lampadaire(){
 }
 
 // QCM : quelle égalité de Thalès est vraie ? (figure sans valeurs)
-function s28qcmEgalite(){
-  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB);
+function s28qcmEgalite(t){
+  const type=t||pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB);
   const v=pick(S28_VRAIES[type]), faux=shuffle(S28_FAUSSES[type]).slice(0,3);
   const bonne=s28eqHtml(type,L,v), choices=shuffle([bonne,...faux.map(f=>s28eqHtml(type,L,f))]);
   const comp=type==='emb'
@@ -2410,8 +2410,8 @@ function s28qcmEgalite(){
 }
 
 // Compléter une égalité de Thalès : un des quatre termes est remplacé par « ... »
-function s28completer(){
-  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), v=pick(S28_VRAIES[type]);
+function s28completer(t){
+  const type=t||pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), v=pick(S28_VRAIES[type]);
   const cases=[[0,0],[0,1],[1,0],[1,1]], [i,j]=pick(cases), cache=v[i][j], nom=s28nom(type,L,cache);
   const aff=v.map((eq,a)=>frac(...eq.map((k,b)=>a===i&&b===j?'…':s28nom(type,L,k)))).join(' = ');
   const inv=nom[1]+nom[0];
@@ -2421,8 +2421,8 @@ function s28completer(){
 }
 
 // Réciproque : quelle égalité faut-il vérifier ? (les quatre longueurs sont données sur la figure)
-function s28qcmVerifier(){
-  const type=pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), c=s28cfg(type), pr=S28_PAIRES[type];
+function s28qcmVerifier(t){
+  const type=t||pick(['emb','sab']), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), c=s28cfg(type), pr=S28_PAIRES[type];
   const eq=[pr[0],pr[1]];
   const faux=type==='emb'
     ? [[['AD','AB'],['AC','AE']],[['AD','DB'],['AE','AC']],[['AD','AB'],['EC','AC']],[['AD','AE'],['AB','EC']]]
@@ -2466,8 +2466,8 @@ function s28ouiNon(type){
 }
 
 // Réciproque : quelle longueur pour que les droites soient parallèles ?
-function s28valeurParallele(){
-  const type=pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type];
+function s28valeurParallele(t){
+  const type=t||pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type];
   const quatre=[...pr[0],...pr[1]], unk=pick(quatre), lab={};
   quatre.forEach(k=>{ lab[k]=k===unk?'?':String(c[k]); });
   const nm=k=>s28nom(type,L,k), val=c[unk];
@@ -2481,8 +2481,8 @@ function s28valeurParallele(){
 }
 
 // Réciproque : que peut-on conclure ? (théorème, réciproque ou contraposée)
-function s28conclusion(){
-  const type=pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type], eg=Math.random()<0.5;
+function s28conclusion(t){
+  const type=t||pick(['emb','sab']), c=s28cfg(type), L=pick(type==='emb'?S28_L_EMB:S28_L_SAB), pr=S28_PAIRES[type], eg=Math.random()<0.5;
   const f=type==='emb'?['AD','AB','AE','AC']:['OA','OD','OB','OC'], v={};
   f.forEach(k=>{ v[k]=c[k]; });
   if(!eg){ const k=f[2]; v[k]=Math.max(1,v[k]+pick([-1,1])); if(type==='emb'&&v.AE>=v.AC) v.AE=v.AC-1; }
@@ -2514,6 +2514,18 @@ const GEN_THALES_2027=[
   { theme:"Thalès - Réciproque", generate:()=>s28ouiNon('sab') },
   { theme:"Thalès - Réciproque", generate:s28valeurParallele },
   { theme:"Thalès - Réciproque", generate:s28conclusion },
+];
+
+// Thalès en 4e : les mêmes générateurs que la 3e, limités aux triangles emboîtés (le papillon est exclusif à la 3e)
+const GEN_THALES_4E=[
+  { theme:"Thalès - Théorème", generate:()=>s28calcul('emb') },
+  { theme:"Thalès - Théorème", generate:s28lampadaire },
+  { theme:"Thalès - Théorème", generate:()=>s28qcmEgalite('emb') },
+  { theme:"Thalès - Théorème", generate:()=>s28completer('emb') },
+  { theme:"Thalès - Réciproque", generate:()=>s28qcmVerifier('emb') },
+  { theme:"Thalès - Réciproque", generate:()=>s28ouiNon('emb') },
+  { theme:"Thalès - Réciproque", generate:()=>s28valeurParallele('emb') },
+  { theme:"Thalès - Réciproque", generate:()=>s28conclusion('emb') },
 ];
 
 const GEN_3E = [
@@ -6222,6 +6234,7 @@ const GEN_4E = [
       explication:`L'étendue d'une série est la différence entre sa plus grande et sa plus petite valeur. Étendue de la série 1 : ${Math.max(...s1)} − ${Math.min(...s1)} = ${r1}. Étendue de la série 2 : ${Math.max(...s2)} − ${Math.min(...s2)} = ${r2}. La série la plus dispersée est donc la <strong>${correct===0?'série 1':'série 2'}</strong>.`};
   }},
 
+  ...GEN_THALES_4E,
 ];
 
 const LEVELS = {
@@ -6290,9 +6303,11 @@ const SUBTHEME_LABELS = {
     ],
     'Thalès - Théorème': [
       "Calculer une longueur (configuration emboîtée)", "Problème d'ombre (poteau et arbre)",
+      "Calculer une longueur (schéma)", "Lampadaire, piquet et ombre", "Quelle égalité de Thalès est vraie (QCM)", "Compléter une égalité de Thalès",
     ],
     'Thalès - Réciproque': [
       "Droites parallèles ou non (réciproque)", "Problème contextualisé (rampe, plan incliné...)",
+      "Quelle égalité faut-il vérifier (QCM)", "Parallèles ou non (schéma)", "Quelle longueur pour que les droites soient parallèles", "Que conclure : réciproque ou contraposée (QCM)",
     ],
     'Trigonométrie': [
       "Angles complémentaires dans un triangle rectangle", "Reconnaître le cosinus (QCM)", "Calculer un côté adjacent (cosinus)",

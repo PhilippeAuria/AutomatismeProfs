@@ -10,6 +10,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - Mode détaillé : 9 nouveaux sous-thèmes dans « Nombres & calculs », « Algèbre & équations » et « Géométrie plane ».
 - Thalès : 5 nouveaux types de questions pour le théorème et 5 pour sa réciproque, tous avec un schéma (triangles emboîtés, configuration en papillon, lampadaire et ombre) : calcul d'une longueur, égalité à reconnaître ou à compléter, parallèles ou non, valeur pour que les droites soient parallèles, conclusion par la réciproque ou la contraposée.
 - Mode détaillé : un sous-menu pour chaque thème de 3e (9 thèmes ajoutés) et de 6e (5 thèmes ajoutés).
+- Thalès en 4e : 4 nouveaux types de questions pour le théorème et 4 pour sa réciproque, tous avec un schéma, limités aux triangles emboîtés (le papillon reste réservé à la 3e).
 
 ## 2026-11-05
 
