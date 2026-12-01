@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <!-- Sécurité : seul le script de cette page s'exécute (empreinte SHA-256), aucune connexion réseau. Détails : SECURITY.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cIb+X4vMsy/E+G/oAIUTAWUytEdVNjUbhT91aVXcrtM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GGYOYOV3Gob8OdAmTCS2MJfwhdt1ry12A1kQJRhjxg8='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -73,6 +73,25 @@ header{width:100%;background:var(--surface);border-bottom:1px solid var(--border
 .config-block.block-themes{background:color-mix(in srgb, var(--accent2) 7%, var(--card));border-color:color-mix(in srgb, var(--accent2) 25%, var(--border));}
 .config-block.block-chrono{background:color-mix(in srgb, var(--red) 14%, var(--card));border-color:color-mix(in srgb, var(--red) 35%, var(--border));}
 .config-block.block-negatifs{background:color-mix(in srgb, var(--pink) 14%, var(--card));border-color:color-mix(in srgb, var(--pink) 35%, var(--border));}
+.section-label.sec-epreuve{color:var(--yellow);}
+.config-block.block-epreuve{background:color-mix(in srgb, var(--yellow) 14%, var(--card));border-color:color-mix(in srgb, var(--yellow) 35%, var(--border));}
+.exam-note{font-size:.85rem;color:var(--muted);}
+.exam-note strong{color:var(--text);}
+/* Épreuve DNB : temps total restant, barème, fin d'épreuve */
+.btn[hidden],.q-theme-badge[hidden],.exam-total[hidden]{display:none;}
+.exam-total{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;color:var(--muted);line-height:1.3;}
+.exam-total strong{display:block;color:var(--text);font-size:1.25rem;}
+.timer-ring.long .timer-num{font-size:1.35rem;}
+body.presenting .timer-ring.long .timer-num{font-size:1.7rem;}
+body.compact .timer-ring.long .timer-num{font-size:.95rem;}
+.exam-conv{background:var(--card);border:1.5px solid color-mix(in srgb, var(--yellow) 35%, var(--border));border-radius:var(--radius);padding:18px 22px;margin-bottom:28px;}
+.exam-conv-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:12px;}
+.exam-conv-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.exam-conv-grid div{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;}
+.exam-end{text-align:center;padding:70px 0 40px;}
+.exam-end-title{font-family:'Syne',sans-serif;font-weight:800;font-size:2.6rem;margin-bottom:14px;}
+.exam-end-sub{color:var(--muted);font-size:1.3rem;margin-bottom:36px;}
+.exam-end .results-actions{justify-content:center;}
 .level-grid{display:flex;flex-wrap:wrap;gap:10px;}
 .level-chip{background:color-mix(in srgb, var(--orange) 14%, var(--surface2));border:1.5px solid color-mix(in srgb, var(--orange) 35%, var(--border));border-radius:10px;padding:10px 20px;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;color:var(--text);transition:all .18s;}
 .level-chip.active{background:var(--accent2);border-color:var(--accent2);color:white;}
@@ -326,6 +345,26 @@ body:not(.presenting):not(.compact) .q-figure svg{max-width:min(440px,100%) !imp
     </div>
   </div>
 
+  <div id="exam-section" hidden>
+    <div class="section-label sec-epreuve">📝 Épreuve DNB</div>
+    <div class="config-block block-epreuve">
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:500;font-size:.9rem;">Projeter une épreuve chronométrée</div>
+          <div style="font-size:.78rem;color:var(--muted);font-weight:300;margin-top:2px;">Les questions défilent seules, sans correction ; correction avec barème sur 6 à la fin.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="exam-toggle" data-onchange="onExamToggle"><span class="slider-tog"></span></label>
+      </div>
+      <div class="chrono-detail hidden" id="exam-detail">
+        <span style="font-size:.85rem;color:var(--muted);">Durée de l'épreuve :</span>
+        <input type="number" class="sec-input" id="exam-minutes" value="20" min="2" max="60" data-onchange="clampExam">
+        <span style="font-size:.85rem;color:var(--muted);">minutes</span>
+        <span class="exam-note" id="exam-per-question"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="chrono-section">
   <div class="section-label sec-chrono">⏱️ Chronomètre par question</div>
   <div class="config-block block-chrono">
     <div class="toggle-row">
@@ -340,6 +379,7 @@ body:not(.presenting):not(.compact) .q-figure svg{max-width:min(440px,100%) !imp
       <input type="number" class="sec-input" id="chrono-seconds" value="30" min="5" max="300" data-onchange="clampChrono">
       <span style="font-size:.85rem;color:var(--muted);">secondes</span>
     </div>
+  </div>
   </div>
 
   <div class="section-label" style="color:var(--teal);">🖥️ Format de projection</div>
@@ -364,6 +404,7 @@ body:not(.presenting):not(.compact) .q-figure svg{max-width:min(440px,100%) !imp
       <div class="timer-num" id="timer-num">30</div>
     </div>
     <button class="timer-pause-btn" id="timer-pause-btn" data-onclick="toggleTimerPause" title="Mettre le chrono en pause">⏸</button>
+    <div class="exam-total" id="exam-total" hidden></div>
   </div>
   <div class="q-header">
     <div class="q-meta">
@@ -386,15 +427,29 @@ body:not(.presenting):not(.compact) .q-figure svg{max-width:min(440px,100%) !imp
     </div>
     <div class="side-grp">
       <button class="btn btn-secondary" data-onclick="goHome">← Accueil</button>
-      <button class="btn btn-secondary" data-onclick="endSessionEarly">Terminer la session</button>
+      <button class="btn btn-secondary" id="btn-end" data-onclick="endSessionEarly">Terminer la session</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIN DE L'ÉPREUVE DNB -->
+<div class="screen" id="screen-exam-end">
+  <div class="exam-end">
+    <div class="exam-end-title">Fin de l'épreuve</div>
+    <div class="exam-end-sub">Posez les stylos.</div>
+    <div class="results-actions">
+      <button class="btn btn-primary" data-onclick="startExamCorrection">Corriger question par question</button>
+      <button class="btn btn-secondary" data-onclick="finishSession">Toute la correction sur une page</button>
+      <button class="btn btn-secondary" data-onclick="goHome">Accueil</button>
     </div>
   </div>
 </div>
 
 <!-- BILAN -->
 <div class="screen" id="screen-bilan">
-  <div class="bilan-title">Séance terminée</div>
+  <div class="bilan-title" id="bilan-title">Séance terminée</div>
   <div class="bilan-sub" id="bilan-sub"></div>
+  <div id="exam-conv"></div>
   <div id="bilan-list"></div>
   <div class="results-actions">
     <button class="btn btn-primary" data-onclick="restartSame">Nouvelle série</button>
@@ -429,6 +484,10 @@ const ACTIONS = {
   goHome: function(event){ goHome() },
   endSessionEarly: function(event){ endSessionEarly() },
   restartSame: function(event){ restartSame() },
+  onExamToggle: function(event){ onExamToggle() },
+  clampExam: function(event){ clampExam() },
+  startExamCorrection: function(event){ startExamCorrection() },
+  finishSession: function(event){ finishSession() },
 };
 ['click', 'change'].forEach(type=>{
   document.addEventListener(type, ev=>{
@@ -6533,6 +6592,10 @@ let numQuestions=5;
 let chronoOn=false, chronoSeconds=30;
 let sessionQuestions=[], currentIdx=0, revealedSet=new Set();
 let timerInterval=null, timerRemaining=0, timerPaused=false;
+// Épreuve DNB (3e) : examOn = réglage de l'accueil ; sessionExam / examPhase = état de la séance en cours
+const EXAM_POINTS=6, EXAM_DEFAULT_QUESTIONS=9;
+let examOn=false, examMinutes=20;
+let sessionExam=false, examPhase='epreuve', examPerQuestion=0;
 
 // ═══════════════════════════════════════════════════════════
 // INIT - ACCUEIL
@@ -6777,6 +6840,7 @@ function renderThemeDropdown(theme, colorClass){
 function changeNum(delta){
   numQuestions=Math.max(1,Math.min(40,numQuestions+delta));
   document.getElementById('num-val').textContent=numQuestions;
+  updateExamSection();
 }
 
 // La case « Nombres négatifs » n'existe qu'en 5e (les autres niveaux ne sont pas concernés).
@@ -6788,7 +6852,40 @@ function updateModeSections(){
   document.getElementById('themes-section').hidden=tablesMode;
   document.getElementById('tables-section').hidden=!tablesMode;
   updateNegSection();
+  updateExamSection();
 }
+
+// ── Épreuve DNB (3e uniquement) ──
+const examAvailable=()=>!tablesMode&&currentLevel==='3e';
+const examActive=()=>examOn&&examAvailable();
+// Durée en secondes écrite « 2 min 13 s », ou « 2:13 » au format horloge
+function fmtDuree(s){ const m=Math.floor(s/60), r=s%60; return m===0?`${r} s`:r===0?`${m} min`:`${m} min ${r} s`; }
+const fmtHorloge=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function updateExamSection(){
+  document.getElementById('exam-section').hidden=!examAvailable();
+  // le chronomètre par question n'a pas de sens pendant une épreuve (le temps est déjà réparti)
+  document.getElementById('chrono-section').hidden=examActive();
+  document.getElementById('exam-detail').classList.toggle('hidden',!examOn);
+  document.getElementById('start-btn').textContent=examActive()?"Commencer l'épreuve":'Commencer la séance';
+  const parQ=Math.round(examMinutes*60/numQuestions);
+  document.getElementById('exam-per-question').innerHTML=`soit <strong>${fmtDuree(parQ)}</strong> par question (${numQuestions} question${numQuestions>1?'s':''})`;
+}
+function onExamToggle(){
+  examOn=document.getElementById('exam-toggle').checked;
+  if(examOn){ numQuestions=EXAM_DEFAULT_QUESTIONS; document.getElementById('num-val').textContent=numQuestions; }
+  updateExamSection();
+}
+function clampExam(){
+  const el=document.getElementById('exam-minutes');
+  let v=parseInt(el.value)||20; v=Math.max(2,Math.min(60,v)); el.value=v; examMinutes=v;
+  updateExamSection();
+}
+// Barème : 6 points répartis également entre les questions
+function fmtPoints(x){
+  const r=Math.round(x*100)/100;
+  return `${Math.abs(r-x)>1e-9?'environ ':''}${nb(r)} pt${r>=2?'s':''}`;
+}
+function examPointsText(){ return fmtPoints(EXAM_POINTS/sessionQuestions.length); }
 function onNegToggle(){
   allowNegatives=document.getElementById('neg-toggle').checked;
 }
@@ -6889,9 +6986,26 @@ function startSession(){
   const qs=buildSession();
   if(!qs) return;
   sessionQuestions=qs; currentIdx=0; revealedSet=new Set();
+  sessionExam=examActive(); examPhase='epreuve';
+  // temps de chaque question = durée de l'épreuve ÷ nombre de questions
+  examPerQuestion=sessionExam?Math.max(10,Math.round(examMinutes*60/qs.length)):0;
   showScreen('screen-session');
   renderQuestion();
 }
+// Après l'épreuve : on reprend les questions une par une, correction affichée
+function startExamCorrection(){
+  examPhase='correction'; currentIdx=0;
+  revealedSet=new Set(sessionQuestions.map((_,i)=>i));
+  showScreen('screen-session');
+  renderQuestion();
+}
+function showExamEnd(){
+  clearInterval(timerInterval); timerInterval=null;
+  showScreen('screen-exam-end');
+}
+// Chronomètre actif sur cette question : chrono par question, ou épreuve en cours
+const timerOn=()=>sessionExam?examPhase==='epreuve':chronoOn;
+const timerFull=()=>sessionExam?examPerQuestion:chronoSeconds;
 function restartSame(){ startSession(); }
 
 // ═══════════════════════════════════════════════════════════
@@ -6900,8 +7014,14 @@ function restartSame(){ startSession(); }
 function renderQuestion(){
   clearInterval(timerInterval);
   const q=sessionQuestions[currentIdx];
-  document.getElementById('q-counter').textContent=`Question ${currentIdx+1} / ${sessionQuestions.length}`;
-  document.getElementById('q-theme-badge').textContent=q.theme||'';
+  const enCorrection=sessionExam&&examPhase==='correction';
+  document.getElementById('q-counter').textContent=`${enCorrection?'Correction · ':''}Question ${currentIdx+1} / ${sessionQuestions.length}`;
+  // pendant l'épreuve, le thème n'est pas affiché (comme au DNB) ; à la correction, on ajoute le barème
+  const badge=document.getElementById('q-theme-badge');
+  badge.textContent=enCorrection?`${q.theme||''} · Barème : ${examPointsText()}`:(q.theme||'');
+  badge.hidden=sessionExam&&!enCorrection;
+  document.getElementById('btn-correct').hidden=sessionExam;
+  document.getElementById('btn-end').textContent=!sessionExam?'Terminer la session':enCorrection?'Toute la correction':"Arrêter l'épreuve";
   document.getElementById('progress-fill').style.width=`${(currentIdx/sessionQuestions.length)*100}%`;
   document.getElementById('q-text').innerHTML=q.text;
 
@@ -6921,11 +7041,12 @@ function renderQuestion(){
   }
 
   document.getElementById('btn-prev').disabled=currentIdx===0;
-  document.getElementById('btn-next').textContent=currentIdx===sessionQuestions.length-1?'Terminer':'Suivant';
+  const derniere=currentIdx===sessionQuestions.length-1;
+  document.getElementById('btn-next').textContent=!derniere?'Suivant':sessionExam&&examPhase==='epreuve'?"Terminer l'épreuve":'Terminer';
 
   renderCorrectionState();
 
-  if(chronoOn){
+  if(timerOn()){
     document.getElementById('timer-wrap').style.display='flex';
     startTimer();
   } else {
@@ -6957,6 +7078,7 @@ function prevQuestion(){
 }
 function nextQuestion(){
   if(currentIdx<sessionQuestions.length-1){ currentIdx++; renderQuestion(); }
+  else if(sessionExam&&examPhase==='epreuve') showExamEnd();
   else finishSession();
 }
 
@@ -6970,14 +7092,14 @@ function timerTick(){
 }
 function startTimer(){
   clearInterval(timerInterval);
-  timerRemaining=chronoSeconds;
+  timerRemaining=timerFull();
   timerPaused=false;
   updateTimerDisplay();
   updatePauseBtn();
   timerInterval=setInterval(timerTick,1000);
 }
 function toggleTimerPause(){
-  if(!chronoOn) return;
+  if(!timerOn()) return;
   if(timerPaused){
     timerPaused=false;
     timerInterval=setInterval(timerTick,1000);
@@ -6996,26 +7118,49 @@ function updatePauseBtn(){
   document.getElementById('timer-ring').classList.toggle('paused',timerPaused);
 }
 function updateTimerDisplay(){
-  document.getElementById('timer-num').textContent=timerRemaining;
+  const full=timerFull();
+  document.getElementById('timer-num').textContent=sessionExam?fmtHorloge(Math.max(0,timerRemaining)):timerRemaining;
   const circ=138.2;
-  const ratio=Math.max(0,timerRemaining/chronoSeconds);
+  const ratio=Math.max(0,timerRemaining/full);
   document.getElementById('tr-fill').style.strokeDashoffset=circ*(1-ratio);
   const ring=document.getElementById('timer-ring');
   ring.classList.remove('warning','danger');
-  if(timerRemaining<=Math.max(3,chronoSeconds*0.15)) ring.classList.add('danger');
-  else if(timerRemaining<=chronoSeconds*0.4) ring.classList.add('warning');
+  ring.classList.toggle('long',sessionExam);
+  if(timerRemaining<=Math.max(3,full*0.15)) ring.classList.add('danger');
+  else if(timerRemaining<=full*0.4) ring.classList.add('warning');
+  // épreuve : temps restant de toute l'épreuve (question en cours + questions suivantes)
+  const tot=document.getElementById('exam-total');
+  tot.hidden=!sessionExam;
+  if(sessionExam){
+    const reste=Math.max(0,timerRemaining)+examPerQuestion*(sessionQuestions.length-1-currentIdx);
+    tot.innerHTML=`Fin de l'épreuve dans<strong>${fmtHorloge(reste)}</strong>`;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════
 // BILAN
 // ═══════════════════════════════════════════════════════════
 function endSessionEarly(){
+  // épreuve : toutes les questions restent au barème, comme au DNB (une question non traitée rapporte 0)
+  if(sessionExam){ if(examPhase==='epreuve') showExamEnd(); else finishSession(); return; }
   sessionQuestions = sessionQuestions.slice(0, currentIdx+1);
   finishSession();
 }
+// Tableau de conversion : nombre de bonnes réponses -> note sur 6 (arrondie au dixième)
+function renderExamConversion(){
+  const box=document.getElementById('exam-conv');
+  if(!sessionExam){ box.innerHTML=''; return; }
+  const n=sessionQuestions.length;
+  const cases=Array.from({length:n+1},(_,k)=>`<div>${k} bonne${k>1?'s':''} : ${nb(Math.round(k*EXAM_POINTS/n*10)/10)}</div>`).join('');
+  box.innerHTML=`<div class="exam-conv"><div class="exam-conv-title">Barème : ${EXAM_POINTS} points, soit ${examPointsText()} par question. Note sur ${EXAM_POINTS} selon le nombre de bonnes réponses (arrondie au dixième) :</div><div class="exam-conv-grid">${cases}</div></div>`;
+}
 function finishSession(){
-  clearInterval(timerInterval);
-  document.getElementById('bilan-sub').textContent=`${sessionQuestions.length} question${sessionQuestions.length>1?'s':''} abordée${sessionQuestions.length>1?'s':''} · ${tablesMode?TABLES_THEME:LEVELS[currentLevel].full}`;
+  clearInterval(timerInterval); timerInterval=null;
+  document.getElementById('bilan-title').textContent=sessionExam?'Épreuve terminée : correction':'Séance terminée';
+  renderExamConversion();
+  document.getElementById('bilan-sub').textContent=sessionExam
+    ? `Épreuve DNB · ${sessionQuestions.length} questions · ${examMinutes} minutes · ${LEVELS[currentLevel].full}`
+    : `${sessionQuestions.length} question${sessionQuestions.length>1?'s':''} abordée${sessionQuestions.length>1?'s':''} · ${tablesMode?TABLES_THEME:LEVELS[currentLevel].full}`;
   const list=document.getElementById('bilan-list'); list.innerHTML='';
   // Énoncé complet (texte, figure, choix du QCM), pour que la correction se comprenne seule
   const letters=['A','B','C','D','E','F'];
@@ -7025,7 +7170,7 @@ function finishSession(){
     const choices=q.type==='qcm'?`<ul class="bi-choices">${q.choices.map((c,k)=>`<li class="${k===q.correct?'good':''}"><span class="bi-letter">${letters[k]}</span>${c}</li>`).join('')}</ul>`:'';
     const div=document.createElement('div');
     div.className='bilan-item';
-    div.innerHTML=`<div class="bi-theme">Question ${i+1} · ${q.theme}</div><div class="bi-q">${q.text}</div>${figure}${choices}<div class="bi-ans">Réponse : ${answerText}</div><div class="bi-expl">${q.explication||''}</div>`;
+    div.innerHTML=`<div class="bi-theme">Question ${i+1} · ${q.theme}${sessionExam?` · Barème : ${examPointsText()}`:''}</div><div class="bi-q">${q.text}</div>${figure}${choices}<div class="bi-ans">Réponse : ${answerText}</div><div class="bi-expl">${q.explication||''}</div>`;
     list.appendChild(div);
   });
   showScreen('screen-bilan');
@@ -7035,7 +7180,7 @@ function finishSession(){
 // NAVIGATION / DIVERS
 // ═══════════════════════════════════════════════════════════
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
-function goHome(){clearInterval(timerInterval);showScreen('screen-home');}
+function goHome(){clearInterval(timerInterval);timerInterval=null;showScreen('screen-home');}
 
 function toggleFullscreen(){
   if(!document.fullscreenElement){

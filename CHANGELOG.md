@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions antérieures sont dans l'historique Git du dépôt.
 
+## 2026-12-01
+
+### Ajouté
+- 3e : case « Épreuve DNB » pour projeter une épreuve chronométrée sur les thèmes choisis (mode classique ou détaillé). Durée réglable (20 minutes par défaut) et nombre de questions réglable (9 par défaut). Les questions défilent seules (durée ÷ nombre de questions), sans thème ni bouton de correction, avec le temps restant de l'épreuve. À la fin : correction question par question ou sur une page, avec le barème sur 6 et un tableau de conversion de la note.
+
 ## 2026-11-21
 
 ### Ajouté
